@@ -1,6 +1,5 @@
-import { randomBytes } from "node:crypto"
-import { friendCodeFromBytes } from "@settle/domain"
 import type { BetterAuthOptions } from "better-auth"
+import { newFriendCode } from "../friends/newFriendCode.ts"
 
 /**
  * How Better Auth's tables map onto ours. The tables are created by our own
@@ -22,7 +21,7 @@ export const schemaOptions = {
         unique: true,
         // Clients cannot set this field.
         input: false,
-        defaultValue: () => friendCodeFromBytes(randomBytes(8)),
+        defaultValue: newFriendCode,
       },
     },
   },

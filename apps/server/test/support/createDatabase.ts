@@ -1,8 +1,9 @@
 import { NodeServices } from "@effect/platform-node"
-import { ConfigProvider, Effect, Layer } from "effect"
+import { ConfigProvider, Effect } from "effect"
+import { SqlClient } from "effect/sql"
 import pg from "pg"
 import { DatabaseLayer } from "../../src/db/Database.ts"
-import { testEnv } from "./env.ts"
+import { inviterId, testEnv } from "./env.ts"
 
 /** Starts each test run with an empty, migrated database. */
 export default async function createDatabase() {
@@ -24,10 +25,16 @@ export default async function createDatabase() {
     await client.end()
   }
 
-  // Building the layer runs the migrations. Doing it here, once, stops test
-  // files that run in parallel from racing to migrate.
+  // Using the layer runs the migrations. Doing it here, once, stops test files
+  // that run in parallel from racing to migrate.
   await Effect.runPromise(
-    Effect.scoped(Layer.build(DatabaseLayer)).pipe(
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient
+      yield* sql`
+        INSERT INTO users (id, name, email, email_verified, friend_code)
+        VALUES (${inviterId}, 'Inviter', 'inviter@example.com', true, '00000000')`
+    }).pipe(
+      Effect.provide(DatabaseLayer),
       Effect.provide(NodeServices.layer),
       Effect.provide(ConfigProvider.layer(ConfigProvider.fromUnknown(testEnv))),
     ),

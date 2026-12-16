@@ -60,15 +60,19 @@ SQL and the permission checks.
   compares them with what Better Auth expects and fails if an upgrade needs a
   schema change.
 - Better Auth needs the `pg` driver, while `@effect/sql-pg` has its own. The
-  server therefore keeps two small connection pools to the same database. They
-  cannot share a transaction, so app data is never written in a login hook.
-- Invite links survive login: the user returns to `/invite/<token>` after Google.
+  server therefore keeps two small connection pools to the same database, and
+  they cannot share a transaction.
+- Sign-up is invite-only. The invite token travels with the Google redirect, and
+  a hook that runs before a user is created claims the invite for that email. If
+  creating the user then fails, the same person can simply try again.
+- After Google, the user returns to `/invite/<token>` to accept the friendship.
 
 ## Security
 
 - Session cookies are `HttpOnly` and `SameSite=Lax`, and `Secure` in production.
-- Invite tokens are 256-bit random values. Only their SHA-256 hash is stored, so
+- Invite tokens are 256-bit random values. Invites store only a SHA-256 hash, so
   a link can be copied only when it is created.
+- Anyone holding a valid invite link can see the inviter's name and picture.
 - Friend codes are 8 characters from a 32-character alphabet, about a trillion
   combinations. Lookup is exact, needs a login, and is rate-limited.
 - A lookup returns only name and picture, never email.
@@ -96,6 +100,7 @@ internet -> Caddy (HTTPS) -> app (Node) -> Postgres (volume)
 | `APP_URL` | Public address, used for cookies, login redirects and links |
 | `BETTER_AUTH_SECRET` | Signs session cookies |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google login |
+| `OWNER_EMAILS` | Comma-separated emails that can sign up without an invite |
 | `PORT` | Server port |
 
 The server refuses to start if one is missing or invalid.

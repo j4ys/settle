@@ -10,7 +10,7 @@ page covers what we are building, the decisions behind it, and the build order.
 
 | # | Feature | How it works in v1 | Phase |
 |---|---|---|---|
-| 1 | Sign up | Google login only. Anyone with a Google account can sign up. | 0 |
+| 1 | Sign up | Google login, by invite only. | 0, 1 |
 | 2 | Invite by link | You create a link and send it yourself. The app sends no email. | 1 |
 | 3 | Find people | By exact friend code, or by QR code. There is no name or email search. | 1 |
 | 4 | Friend requests | Nobody becomes a friend until the invited person accepts. | 1 |
@@ -21,6 +21,15 @@ page covers what we are building, the decisions behind it, and the build order.
 | 9 | Settle up | Record a full or partial payment with one person. | 4 |
 
 ## Decisions
+
+**Who can sign up**
+
+- Settle is for personal use, so new people need an invite link from a member.
+- Any member can create invite links.
+- The emails listed in `OWNER_EMAILS` can sign up without one. That is how the
+  first person gets in.
+- The first person to sign up with a link claims it. Nobody else can use that
+  link to sign up, even if the first person never accepts the friendship.
 
 **Connecting people**
 
@@ -43,8 +52,8 @@ page covers what we are building, the decisions behind it, and the build order.
 
 - Each expense has one payer. The payer can be left out of the split, for
   example when buying something for other people.
-- The creator and the payer can edit or delete an expense. Deleted expenses are
-  hidden, not erased.
+- Only the person who added an expense can edit or delete it. Deleted expenses
+  are hidden, not erased.
 - Each expense has its own currency. Balances are kept per currency and never
   converted.
 
@@ -73,8 +82,9 @@ Each phase ends with something usable, with tests passing.
 
 ### Phase 1: Friends
 
+- Invite-only sign-up
 - Invite links: create, copy, revoke, accept
-- Lookup by code, QR display and QR scanner
+- Friend code: lookup, QR display, QR scanner, replace
 - Requests: send, accept, decline, cancel. Remove a friend.
 
 **Done when** two accounts can become friends by link, by code and by QR.
@@ -119,14 +129,7 @@ Email or push notifications, receipt photos, recurring expenses, currency
 conversion, several payers on one expense, debt simplification, account
 deletion, native mobile apps, and other login methods.
 
-## Questions for you
+## Open question
 
-Work can continue on the defaults below. Each is cheap to change before the
-phase shown.
-
-| Question | Default | Needed by |
-|---|---|---|
-| Should sign-up be open, or only for people with an invite? | Open | Phase 5 |
-| Can any group member edit any expense? | No, only its creator and payer | Phase 2 |
-| Does the other person have to confirm a settlement? | No | Phase 4 |
-| Run Postgres on the same server, or use DigitalOcean's managed service? | Same server | Phase 5 |
+Before Phase 5: run Postgres on the same server, or use DigitalOcean's managed
+service? The plan assumes the same server.

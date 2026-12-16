@@ -12,3 +12,10 @@ export class Me extends Schema.Class<Me>("@settle/domain/Me")({
   image: Schema.NullOr(Schema.String),
   friendCode: FriendCode,
 }) {}
+
+/** What one user may see about another. */
+export class Person extends Schema.Class<Person>("@settle/domain/Person")({
+  id: UserId,
+  name: Schema.String,
+  image: Schema.NullOr(Schema.String),
+}) {}

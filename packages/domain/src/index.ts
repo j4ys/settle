@@ -1,3 +1,5 @@
 export * from "./Api.ts"
 export * from "./FriendCode.ts"
+export * from "./Friends.ts"
+export * from "./Invites.ts"
 export * from "./User.ts"

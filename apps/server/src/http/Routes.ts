@@ -4,6 +4,8 @@ import { HttpEffect, HttpRouter } from "effect/http"
 import { HttpApiBuilder } from "effect/http-api"
 import { SqlClient } from "effect/sql"
 import { Auth } from "../auth/Auth.ts"
+import { Friends } from "../friends/Friends.ts"
+import { Invites } from "../invites/Invites.ts"
 import { AuthenticationLayer } from "./Authentication.ts"
 
 const SystemHandlers = HttpApiBuilder.group(
@@ -21,13 +23,74 @@ const MeHandlers = HttpApiBuilder.group(
   SettleApi,
   "me",
   Effect.fn(function* (handlers) {
+    const friends = yield* Friends
     return handlers.handleAll({
       get: () => CurrentUser,
+      replaceFriendCode: Effect.fnUntraced(function* () {
+        const me = yield* CurrentUser
+        return { friendCode: yield* friends.replaceFriendCode(me.id) }
+      }),
     })
   }),
-).pipe(Layer.provide(AuthenticationLayer))
+)
 
-const ApiRoutes = HttpApiBuilder.layer(SettleApi).pipe(Layer.provide([SystemHandlers, MeHandlers]))
+const FriendsHandlers = HttpApiBuilder.group(
+  SettleApi,
+  "friends",
+  Effect.fn(function* (handlers) {
+    const friends = yield* Friends
+    return handlers.handleAll({
+      overview: () => Effect.flatMap(CurrentUser, (me) => friends.overview(me.id)),
+      remove: ({ params }) =>
+        Effect.flatMap(CurrentUser, (me) => friends.remove(me.id, params.userId)),
+      lookup: ({ params }) =>
+        Effect.flatMap(CurrentUser, (me) => friends.lookup(me.id, params.friendCode)),
+      sendRequest: ({ payload }) =>
+        Effect.flatMap(CurrentUser, (me) => friends.sendRequest(me.id, payload.friendCode)),
+      acceptRequest: ({ params }) =>
+        Effect.flatMap(CurrentUser, (me) => friends.acceptRequest(me.id, params.id)),
+      deleteRequest: ({ params }) =>
+        Effect.flatMap(CurrentUser, (me) => friends.deleteRequest(me.id, params.id)),
+    })
+  }),
+)
+
+const InvitesHandlers = HttpApiBuilder.group(
+  SettleApi,
+  "invites",
+  Effect.fn(function* (handlers) {
+    const invites = yield* Invites
+    return handlers.handleAll({
+      list: () => Effect.flatMap(CurrentUser, (me) => invites.list(me.id)),
+      create: () => Effect.flatMap(CurrentUser, (me) => invites.create(me.id)),
+      revoke: ({ params }) => Effect.flatMap(CurrentUser, (me) => invites.revoke(me.id, params.id)),
+      accept: ({ payload }) =>
+        Effect.flatMap(CurrentUser, (me) => invites.accept(me, payload.token)),
+    })
+  }),
+)
+
+const InvitePreviewHandlers = HttpApiBuilder.group(
+  SettleApi,
+  "invitePreview",
+  Effect.fn(function* (handlers) {
+    const invites = yield* Invites
+    return handlers.handleAll({
+      get: ({ payload }) => invites.preview(payload.token),
+    })
+  }),
+)
+
+const ApiRoutes = HttpApiBuilder.layer(SettleApi).pipe(
+  Layer.provide([
+    SystemHandlers,
+    MeHandlers,
+    FriendsHandlers,
+    InvitesHandlers,
+    InvitePreviewHandlers,
+  ]),
+  Layer.provide(AuthenticationLayer),
+)
 
 const AuthRoutes = HttpRouter.use(
   Effect.fn(function* (router) {

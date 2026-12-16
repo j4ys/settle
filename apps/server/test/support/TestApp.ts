@@ -1,63 +1,111 @@
-import { createHmac, randomUUID } from "node:crypto"
+import { randomUUID } from "node:crypto"
 import { NodeServices } from "@effect/platform-node"
+import { type InviteToken, SettleApi, UserId } from "@settle/domain"
 import { Context, Effect, Layer } from "effect"
-import { HttpRouter, HttpServer } from "effect/http"
+import { FetchHttpClient, HttpRouter, HttpServer } from "effect/http"
+import { HttpApiClient } from "effect/http-api"
 import type { SqlClient } from "effect/sql"
-import { Auth } from "../../src/auth/Auth.ts"
-import { DatabaseLayer } from "../../src/db/Database.ts"
+import type { Auth } from "../../src/auth/Auth.ts"
+import type { Friends } from "../../src/friends/Friends.ts"
 import { Routes } from "../../src/http/Routes.ts"
-import { testEnv } from "./env.ts"
+import { Invites } from "../../src/invites/Invites.ts"
+import { ServicesLayer } from "../../src/Services.ts"
+import { inviterId, testEnv } from "./env.ts"
+import { codeFor, fakeGoogleFetch, type GoogleAccount } from "./fakeGoogle.ts"
 
-const InfraLayer = Auth.layer.pipe(
-  Layer.provideMerge(DatabaseLayer),
-  Layer.provideMerge(NodeServices.layer),
-)
+const InfraLayer = ServicesLayer.pipe(Layer.provideMerge(NodeServices.layer))
 
-/** The real app and database, called in memory instead of over a network port. */
-export class TestApp extends Context.Service<
-  TestApp,
-  {
-    request(path: string, init?: RequestInit): Effect.Effect<Response>
-    /** Creates a user and returns a valid session cookie for them. */
-    signUp(name: string): Effect.Effect<{ userId: string; email: string; cookie: string }>
-  }
->()("@settle/server/test/TestApp") {
-  static readonly layer = Layer.effect(
-    TestApp,
-    Effect.gen(function* () {
-      const auth = yield* Auth
-      const infra = yield* Effect.context<Auth | SqlClient.SqlClient>()
+const cookiesFrom = (response: Response) =>
+  response.headers
+    .getSetCookie()
+    .map((cookie) => cookie.split(";")[0])
+    .join("; ")
 
-      const web = HttpRouter.toWebHandler(
-        Routes.pipe(
-          Layer.provide(Layer.succeedContext(infra)),
-          Layer.provide(HttpServer.layerServices),
-        ),
-        { disableLogger: true },
-      )
-      yield* Effect.addFinalizer(() => Effect.promise(() => web.dispose()))
+const make = Effect.gen(function* () {
+  const invites = yield* Invites
+  const infra = yield* Effect.context<Auth | Friends | Invites | SqlClient.SqlClient>()
 
-      return TestApp.of({
-        request: (path, init) =>
-          Effect.promise(() => web.handler(new Request(`${testEnv.APP_URL}${path}`, init))),
-
-        signUp: (name) =>
-          Effect.promise(async () => {
-            const { internalAdapter, authCookies } = await auth.$context
-            const email = `${randomUUID()}@example.com`
-            // The same call Better Auth makes after a first Google login.
-            const { user } = await internalAdapter.createOAuthUser(
-              { name, email, emailVerified: true },
-              { providerId: "google", accountId: randomUUID() },
-            )
-            const { token } = await internalAdapter.createSession(user.id)
-            const signature = createHmac("sha256", testEnv.BETTER_AUTH_SECRET)
-              .update(token)
-              .digest("base64")
-            const value = encodeURIComponent(`${token}.${signature}`)
-            return { userId: user.id, email, cookie: `${authCookies.sessionToken.name}=${value}` }
-          }),
-      })
+  yield* Effect.acquireRelease(
+    Effect.sync(() => {
+      const original = globalThis.fetch
+      globalThis.fetch = fakeGoogleFetch
+      return original
     }),
-  ).pipe(Layer.provideMerge(InfraLayer))
+    (original) =>
+      Effect.sync(() => {
+        globalThis.fetch = original
+      }),
+  )
+
+  const web = HttpRouter.toWebHandler(
+    Routes.pipe(
+      Layer.provide(Layer.succeedContext(infra)),
+      Layer.provide(HttpServer.layerServices),
+    ),
+    { disableLogger: true },
+  )
+  yield* Effect.addFinalizer(() => Effect.promise(() => web.dispose()))
+
+  const send = (path: string, init?: RequestInit) =>
+    web.handler(new Request(`${testEnv.APP_URL}${path}`, init))
+
+  /** The typed API client, sending the given session cookie. */
+  const client = (cookie = "") =>
+    HttpApiClient.make(SettleApi, { baseUrl: testEnv.APP_URL }).pipe(
+      Effect.provide(FetchHttpClient.layer),
+      Effect.provideService(FetchHttpClient.Fetch, (input, init) => {
+        const request = new Request(input, init)
+        if (cookie !== "") request.headers.set("cookie", cookie)
+        return web.handler(request)
+      }),
+    )
+
+  /** Goes through the whole Google login. `error` is what the login page would show. */
+  const signIn = (account: GoogleAccount, inviteToken?: InviteToken | string) =>
+    Effect.promise(async () => {
+      const start = await send("/api/auth/sign-in/social", {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: testEnv.APP_URL },
+        body: JSON.stringify({
+          provider: "google",
+          callbackURL: "/",
+          errorCallbackURL: "/login",
+          additionalData: { inviteToken },
+        }),
+      })
+      const { url } = (await start.json()) as { url: string }
+      const query = new URLSearchParams({
+        code: codeFor(account),
+        state: new URL(url).searchParams.get("state") ?? "",
+      })
+      const finish = await send(`/api/auth/callback/google?${query}`, {
+        headers: { cookie: cookiesFrom(start) },
+      })
+      const location = new URL(finish.headers.get("location") ?? "", testEnv.APP_URL)
+      return { cookie: cookiesFrom(finish), error: location.searchParams.get("error") }
+    })
+
+  /** Signs up a new person with an invite, without accepting the friendship. */
+  const signUp = Effect.fnUntraced(function* (name: string) {
+    const account = { name, email: `${name.toLowerCase()}-${randomUUID()}@example.com` }
+    const { token } = yield* invites.create(UserId.make(inviterId))
+    const { cookie, error } = yield* signIn(account, token)
+    if (error !== null) return yield* Effect.die(new Error(`Sign-up failed: ${error}`))
+    const api = yield* client(cookie)
+    return { account, cookie, api, me: yield* Effect.orDie(api.me.get()) }
+  })
+
+  return {
+    send: (path: string, init?: RequestInit) => Effect.promise(() => send(path, init)),
+    client,
+    signIn,
+    signUp,
+  }
+})
+
+/** The real app and database, called in memory. Only Google is faked. */
+export class TestApp extends Context.Service<TestApp, Effect.Success<typeof make>>()(
+  "@settle/server/test/TestApp",
+) {
+  static readonly layer = Layer.effect(TestApp, make).pipe(Layer.provideMerge(InfraLayer))
 }

@@ -2,8 +2,9 @@
 
 A self-hosted app for sharing expenses with friends and groups.
 
-The [project plan](docs/plan.md) lists the features and the build order. Phase 0,
-the scaffold, is in place: Google login, the typed API, and a profile page.
+The [project plan](docs/plan.md) lists the features and the build order. Phases 0
+and 1 are in place: invite-only Google login, and adding friends by invite link,
+friend code or QR code.
 
 ## Run it locally
 
@@ -24,8 +25,9 @@ You need Node 26, pnpm 9, and Docker or Podman.
    http://localhost:5180/api/auth/callback/google
    ```
 
-3. Copy `.env.example` to `.env`. Fill in the Google client id and secret, and
-   generate `BETTER_AUTH_SECRET` with `openssl rand -base64 32`.
+3. Copy `.env.example` to `.env`. Fill in the Google client id and secret, put
+   your own Google email in `OWNER_EMAILS`, and generate `BETTER_AUTH_SECRET`
+   with `openssl rand -base64 32`.
 
 4. Start the app and open <http://localhost:5180>:
 

@@ -22,9 +22,9 @@ Ids are UUIDs. Tables also have the usual timestamps.
 
 | Table | Main columns | Notes |
 |---|---|---|
-| `friend_requests` | `from_user`, `to_user`, `status` | One pending request per pair, in either direction. |
+| `friend_requests` | `from_user`, `to_user` | Pending requests only, one per pair in either direction. The row is deleted when the request is accepted, declined or cancelled. |
 | `friendships` | `user_a`, `user_b` | One row per pair, with `user_a < user_b`. |
-| `invites` | `token_hash`, `inviter_id`, `expires_at`, `accepted_by`, `revoked_at` | Works once. |
+| `invites` | `token_hash`, `inviter_id`, `expires_at`, `claimed_email`, `accepted_by`, `revoked_at` | Works once. `claimed_email` is set when someone signs up with the link, and then only they can accept it. |
 
 If two people send each other requests, the second request accepts the first.
 
