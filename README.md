@@ -14,7 +14,7 @@ You need Node 26, pnpm 9, and Docker or Podman.
 
    ```sh
    pnpm install
-   pnpm db:up        # with Podman: podman compose up -d --wait
+   pnpm db:up
    ```
 
 2. Create a Google OAuth client at

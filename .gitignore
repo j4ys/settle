@@ -6,3 +6,5 @@ dist
 *.tsbuildinfo
 .DS_Store
 .tanstack
+
+client_secret_*.json

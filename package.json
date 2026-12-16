@@ -13,8 +13,8 @@
     "lint": "biome check .",
     "format": "biome check --write .",
     "test": "vitest run",
-    "db:up": "docker compose up -d --wait",
-    "db:down": "docker compose down"
+    "db:up": "./scripts/compose.sh up -d --wait",
+    "db:down": "./scripts/compose.sh down"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
