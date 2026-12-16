@@ -1,6 +1,8 @@
 import { Schema } from "effect"
+import { FriendCode } from "./FriendCode.ts"
+import { GroupRef } from "./Groups.ts"
 import { Balance } from "./Money.ts"
-import { Person } from "./User.ts"
+import { Person, Relationship, UserId } from "./User.ts"
 
 export const FriendRequestId = Schema.String.check(Schema.isUUID()).pipe(
   Schema.brand("FriendRequestId"),
@@ -22,6 +24,27 @@ export class Friend extends Schema.Class<Friend>("@settle/domain/Friend")({
   hasExpenses: Schema.Boolean,
 }) {}
 
+/** Everything between you and one person. They are a friend, or share a group with you. */
+export class PersonDetail extends Schema.Class<PersonDetail>("@settle/domain/PersonDetail")({
+  ...Friend.fields,
+  relationship: Relationship,
+  /** One-to-one first, if you are friends. Then every group you are both in. */
+  places: Schema.Array(
+    Schema.Struct({
+      /** `null` for one-to-one. */
+      group: Schema.NullOr(GroupRef),
+      balances: Schema.Array(Balance),
+    }),
+  ),
+}) {}
+
+/** By friend code, or by id for someone in one of your groups. */
+export const SendRequestInput = Schema.Union([
+  Schema.Struct({ friendCode: FriendCode }),
+  Schema.Struct({ userId: UserId }),
+])
+export type SendRequestInput = typeof SendRequestInput.Type
+
 export class FriendsOverview extends Schema.Class<FriendsOverview>(
   "@settle/domain/FriendsOverview",
 )({
@@ -29,16 +52,6 @@ export class FriendsOverview extends Schema.Class<FriendsOverview>(
   incoming: Schema.Array(FriendRequest),
   outgoing: Schema.Array(FriendRequest),
 }) {}
-
-/** How the signed-in user is connected to someone they looked up. */
-export const Relationship = Schema.Literals([
-  "none",
-  "self",
-  "friends",
-  "requestReceived",
-  "requestSent",
-])
-export type Relationship = typeof Relationship.Type
 
 export class LookupResult extends Schema.Class<LookupResult>("@settle/domain/LookupResult")({
   person: Person,
@@ -83,7 +96,7 @@ export class NotFriends extends Schema.TaggedError<NotFriends>()(
   { httpApiStatus: 409 },
 ) {}
 
-/** A friend cannot be removed while either of you owes the other money. */
+/** Someone still owes money, so the friend or member cannot be removed. */
 export class NotSettledUp extends Schema.TaggedError<NotSettledUp>()(
   "NotSettledUp",
   {},

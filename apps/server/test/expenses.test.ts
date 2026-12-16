@@ -39,11 +39,13 @@ const people = Effect.gen(function* () {
     ...changes,
   })
   const add = (by: Someone, friend: Someone, input: ExpenseInput, id = newId()) =>
-    by.api.expenses.create({ payload: { id, friendId: friend.me.id, ...input } })
+    by.api.expenses.create({
+      payload: { id, place: { type: "friend", friendId: friend.me.id }, ...input },
+    })
 
   /** What `other` owes `person`, such as `{ INR: -18000 }`. */
   const balance = (person: Someone, other: Someone) =>
-    Effect.map(person.api.friends.get({ params: { userId: other.me.id } }), ({ balances }) =>
+    Effect.map(person.api.people.get({ params: { userId: other.me.id } }), ({ balances }) =>
       Object.fromEntries(balances.map(({ currency, amount }) => [currency, amount])),
     )
   return { asha, ben, chen, befriend, coffee, add, balance }
@@ -139,7 +141,7 @@ layer(TestApp.layer)("Expenses", (it) => {
       yield* befriend(ben, chen)
       const input = coffee({ split: equally(ben, chen) })
       const error = yield* Effect.flip(add(chen, ben, input, id))
-      assert.strictEqual(error._tag, "ExpenseIdTaken")
+      assert.strictEqual(error._tag, "IdTaken")
     }),
   )
 
@@ -185,7 +187,12 @@ layer(TestApp.layer)("Expenses", (it) => {
         app.send("/api/expenses", {
           method: "POST",
           headers: { "content-type": "application/json", cookie: asha.cookie },
-          body: JSON.stringify({ id: newId(), friendId: ben.me.id, ...coffee(), ...changes }),
+          body: JSON.stringify({
+            id: newId(),
+            place: { type: "friend", friendId: ben.me.id },
+            ...coffee(),
+            ...changes,
+          }),
         })
       assert.strictEqual((yield* send({})).status, 200)
       for (const changes of [
@@ -218,7 +225,7 @@ layer(TestApp.layer)("Expenses", (it) => {
         ),
       ]
       for (const error of errors) assert.strictEqual(error._tag, "ExpenseNotFound")
-      const list = chen.api.friends.expenses({ params: { userId: asha.me.id }, query: {} })
+      const list = chen.api.people.history({ params: { userId: asha.me.id }, query: {} })
       assert.strictEqual((yield* Effect.flip(list))._tag, "PersonNotFound")
     }),
   )
@@ -308,14 +315,14 @@ layer(TestApp.layer)("Changing an expense", (it) => {
       assert.deepStrictEqual(yield* balance(ben, asha), {})
       const error = yield* Effect.flip(ben.api.expenses.get({ params: { id } }))
       assert.strictEqual(error._tag, "ExpenseNotFound")
-      const history = yield* ben.api.friends.expenses({
+      const history = yield* ben.api.people.history({
         params: { userId: asha.me.id },
         query: {},
       })
-      assert.deepStrictEqual(history.expenses, [])
+      assert.deepStrictEqual(history.entries, [])
       // A late retry of the original request must not bring it back.
       const retry = yield* Effect.flip(add(asha, ben, coffee(), id))
-      assert.strictEqual(retry._tag, "ExpenseIdTaken")
+      assert.strictEqual(retry._tag, "IdTaken")
     }),
   )
 })
@@ -334,13 +341,16 @@ layer(TestApp.layer)("Expense history", (it) => {
       let before: ExpenseId | undefined
       let hasMore = true
       while (hasMore) {
-        const page = yield* ben.api.friends.expenses({
+        const page = yield* ben.api.people.history({
           params: { userId: asha.me.id },
           query: before === undefined ? {} : { before },
         })
-        seen.push(...page.expenses.map((expense) => expense.description))
-        sizes.push(page.expenses.length)
-        before = page.expenses.at(-1)?.id
+        const expenses = page.entries.flatMap((entry) =>
+          entry.type === "expense" ? [entry.expense] : [],
+        )
+        seen.push(...expenses.map((expense) => expense.description))
+        sizes.push(page.entries.length)
+        before = expenses.at(-1)?.id
         hasMore = page.hasMore
       }
       assert.deepStrictEqual(sizes, [30, 30, 10])

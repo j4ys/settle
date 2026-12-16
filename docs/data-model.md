@@ -36,23 +36,26 @@ If two people send each other requests, the second request accepts the first.
 |---|---|---|
 | `groups` | `name`, `created_by` | |
 | `group_members` | `group_id`, `user_id`, `left_at` | Kept after leaving, so history still shows names. |
-| `expenses` | `user_a`, `user_b` (the two friends), `description`, `amount`, `currency`, `paid_by`, `split_method`, `spent_on`, `created_by`, `version`, `deleted_at` | Phase 3 adds `group_id`. An expense has either a group or two friends. |
+| `expenses` | `group_id`, or `user_a` and `user_b` (the two friends), `description`, `amount`, `currency`, `paid_by`, `split_method`, `spent_on`, `created_by`, `version`, `deleted_at` | An expense belongs to either a group or two friends, and that never changes. |
 | `expense_shares` | `expense_id`, `user_id`, `amount`, `basis_points` | One row per included person. `basis_points` is hundredths of a percent, for percentage splits only. |
-| `debts` (view) | `debtor`, `creditor`, `currency`, `amount` | Who owes whom because of each expense. Every balance is a sum over it. |
+| `debts` (view) | `group_id`, `debtor`, `creditor`, `currency`, `amount` | Who owes whom because of each expense or payment. Every balance is a sum over it. |
 
 - Excluding someone means they have no share row. There is no "excluded" flag.
 - Shares must add up to the expense amount. The split function guarantees it, and
   a database constraint trigger checks it again at commit.
+- Once someone leaves a group, expenses they paid for or have a share in cannot be
+  changed, and payments with them in that group cannot be undone. Otherwise they
+  could owe money in a group they can no longer see.
 - `version` stops two people from silently overwriting each other's edits.
-- The browser creates the expense id, so a retried request cannot add the
-  expense twice.
+- The browser creates the ids of expenses, groups and payments, so a retried
+  request cannot add anything twice.
 
 ### Phase 4: settlements
 
 | Table | Main columns | Notes |
 |---|---|---|
-| `settlements` | `from_user`, `to_user`, `amount`, `currency`, `created_by`, `deleted_at` | One real payment. |
-| `settlement_allocations` | `settlement_id`, `group_id` (empty for one-to-one), `amount` | Where the payment applies. Adds up to the settlement amount. |
+| `settlements` | `from_user`, `to_user`, `amount`, `currency`, `paid_on`, `created_by`, `deleted_at` | One real payment. |
+| `settlement_allocations` | `settlement_id`, `group_id` (empty for one-to-one), `amount` | Where the payment applies. Adds up to the settlement amount, which a constraint trigger checks at commit. |
 
 ## Splitting an expense
 
@@ -102,5 +105,7 @@ owe ₹300 overall. Paying it in full creates one settlement with two allocation
 A partial payment creates only positive allocations. It goes to the contexts
 where the payer owes money, largest debt first.
 
-Before saving, the server locks the pair of users and recalculates the balance,
-so two simultaneous settlements cannot pay the same debt twice.
+Before saving, the server locks the groups involved (in id order) and then the
+pair of users, and recalculates the balance. Two simultaneous settlements cannot
+pay the same debt twice. Adding or changing an expense, and leaving a group, take
+the same locks.

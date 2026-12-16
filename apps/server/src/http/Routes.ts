@@ -6,7 +6,10 @@ import { SqlClient } from "effect/sql"
 import { Auth } from "../auth/Auth.ts"
 import { Expenses } from "../expenses/Expenses.ts"
 import { Friends } from "../friends/Friends.ts"
+import { Groups } from "../groups/Groups.ts"
+import { History } from "../history/History.ts"
 import { Invites } from "../invites/Invites.ts"
+import { Settlements } from "../settlements/Settlements.ts"
 import { AuthenticationLayer } from "./Authentication.ts"
 
 const SystemHandlers = HttpApiBuilder.group(
@@ -40,22 +43,66 @@ const FriendsHandlers = HttpApiBuilder.group(
   "friends",
   Effect.fn(function* (handlers) {
     const friends = yield* Friends
-    const expenses = yield* Expenses
     return handlers.handleAll({
       overview: () => Effect.flatMap(CurrentUser, (me) => friends.overview(me.id)),
-      get: ({ params }) => Effect.flatMap(CurrentUser, (me) => friends.get(me.id, params.userId)),
-      expenses: ({ params, query }) =>
-        Effect.flatMap(CurrentUser, (me) => expenses.listWith(me.id, params.userId, query.before)),
       remove: ({ params }) =>
         Effect.flatMap(CurrentUser, (me) => friends.remove(me.id, params.userId)),
       lookup: ({ params }) =>
         Effect.flatMap(CurrentUser, (me) => friends.lookup(me.id, params.friendCode)),
       sendRequest: ({ payload }) =>
-        Effect.flatMap(CurrentUser, (me) => friends.sendRequest(me.id, payload.friendCode)),
+        Effect.flatMap(CurrentUser, (me) => friends.sendRequest(me.id, payload)),
       acceptRequest: ({ params }) =>
         Effect.flatMap(CurrentUser, (me) => friends.acceptRequest(me.id, params.id)),
       deleteRequest: ({ params }) =>
         Effect.flatMap(CurrentUser, (me) => friends.deleteRequest(me.id, params.id)),
+    })
+  }),
+)
+
+const PeopleHandlers = HttpApiBuilder.group(
+  SettleApi,
+  "people",
+  Effect.fn(function* (handlers) {
+    const friends = yield* Friends
+    const history = yield* History
+    return handlers.handleAll({
+      get: ({ params }) => Effect.flatMap(CurrentUser, (me) => friends.get(me.id, params.userId)),
+      history: ({ params, query }) =>
+        Effect.flatMap(CurrentUser, (me) => history.withPerson(me.id, params.userId, query.before)),
+    })
+  }),
+)
+
+const GroupsHandlers = HttpApiBuilder.group(
+  SettleApi,
+  "groups",
+  Effect.fn(function* (handlers) {
+    const groups = yield* Groups
+    const history = yield* History
+    return handlers.handleAll({
+      list: () => Effect.flatMap(CurrentUser, (me) => groups.list(me.id)),
+      create: ({ payload }) => Effect.flatMap(CurrentUser, (me) => groups.create(me.id, payload)),
+      get: ({ params }) => Effect.flatMap(CurrentUser, (me) => groups.get(me.id, params.id)),
+      history: ({ params, query }) =>
+        Effect.flatMap(CurrentUser, (me) => history.ofGroup(me.id, params.id, query.before)),
+      addMembers: ({ params, payload }) =>
+        Effect.flatMap(CurrentUser, (me) => groups.addMembers(me.id, params.id, payload.members)),
+      removeMember: ({ params }) =>
+        Effect.flatMap(CurrentUser, (me) => groups.removeMember(me.id, params.id, params.userId)),
+    })
+  }),
+)
+
+const SettlementsHandlers = HttpApiBuilder.group(
+  SettleApi,
+  "settlements",
+  Effect.fn(function* (handlers) {
+    const settlements = yield* Settlements
+    return handlers.handleAll({
+      create: ({ payload: { id, ...input } }) =>
+        Effect.flatMap(CurrentUser, (me) => settlements.create(me.id, { id, input })),
+      get: ({ params }) => Effect.flatMap(CurrentUser, (me) => settlements.get(me.id, params.id)),
+      undo: ({ params }) => Effect.flatMap(CurrentUser, (me) => settlements.undo(me.id, params.id)),
     })
   }),
 )
@@ -66,8 +113,8 @@ const ExpensesHandlers = HttpApiBuilder.group(
   Effect.fn(function* (handlers) {
     const expenses = yield* Expenses
     return handlers.handleAll({
-      create: ({ payload: { id, friendId, ...input } }) =>
-        Effect.flatMap(CurrentUser, (me) => expenses.create(me.id, { id, friendId, input })),
+      create: ({ payload: { id, place, ...input } }) =>
+        Effect.flatMap(CurrentUser, (me) => expenses.create(me.id, { id, place, input })),
       get: ({ params }) => Effect.flatMap(CurrentUser, (me) => expenses.get(me.id, params.id)),
       update: ({ params, payload: { version, ...input } }) =>
         Effect.flatMap(CurrentUser, (me) =>
@@ -110,7 +157,10 @@ const ApiRoutes = HttpApiBuilder.layer(SettleApi).pipe(
     SystemHandlers,
     MeHandlers,
     FriendsHandlers,
+    PeopleHandlers,
+    GroupsHandlers,
     ExpensesHandlers,
+    SettlementsHandlers,
     InvitesHandlers,
     InvitePreviewHandlers,
   ]),

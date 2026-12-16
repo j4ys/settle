@@ -19,3 +19,13 @@ export class Person extends Schema.Class<Person>("@settle/domain/Person")({
   name: Schema.String,
   image: Schema.NullOr(Schema.String),
 }) {}
+
+/** How the signed-in user is connected to someone they looked up. */
+export const Relationship = Schema.Literals([
+  "none",
+  "self",
+  "friends",
+  "requestReceived",
+  "requestSent",
+])
+export type Relationship = typeof Relationship.Type

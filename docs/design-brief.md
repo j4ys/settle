@@ -5,7 +5,7 @@ groups. Developers will build directly from these mockups, so every screen and
 every state listed here needs a frame.
 
 This brief is complete on its own. It covers, in order: the product, the design
-foundations, the rules for showing money, the sample data, the 16 screens, the
+foundations, the rules for showing money, the sample data, the 17 screens, the
 dialogs, and what to deliver.
 
 ## 1. The product
@@ -50,7 +50,8 @@ never "he" or "she". Keep text short and plain.
 **Navigation.** Two main sections, **Friends** and **Groups**, plus a prominent
 **Add expense** action available from both. On a phone, use a bottom bar with
 Add expense in the middle. On desktop, use the header, with content in a centred
-column about 672 px wide. An avatar at the top right opens the account menu.
+column about 672 px wide. Your photo at the top right opens **Account** (Screen
+17).
 Screens deeper than these two have a back button and no bottom bar.
 
 **States that apply to every screen.** Design each once as a shared pattern.
@@ -157,32 +158,84 @@ one button, "Continue with Google". There is no email or password.
 | 1c | No invite | "You need an invite to join. Ask a friend who uses Settle for a link, and open that link to sign up." Button still available. |
 | 1d | Login failed | "Signing in did not work. Please try again." |
 
+### How people connect
+
+Screens 2 to 6 and 17 work together in two flows. Please design each flow as a
+connected sequence as well as separate frames.
+
+**Flow A: inviting someone who is new to Settle.** Asha invites Ben.
+
+| Step | Who | What happens | State |
+|---|---|---|---|
+| 1 | Asha | Opens Friends and taps Add friend | 3a, 4a |
+| 2 | Asha | Taps Create invite link | 4b |
+| 3 | Asha | Copies the link and sends it in WhatsApp or any other app. Settle sends nothing itself. | 4e |
+| 4 | Ben | Opens the link and sees who invited them | 2a |
+| 5 | Ben | Taps Continue with Google and chooses an account | Google's own page |
+| 6 | Ben | Comes back signed in and is asked about the friendship | 2b |
+| 7 | Ben | Taps Accept and lands on Friends, with Asha in the list | 3g |
+| 8 | Asha | Sees Ben in Friends the next time the list loads | 3a |
+
+Other paths:
+
+- At step 6 Ben taps **Not now**. Ben has an account but no friends (3b). Asha's
+  open invite says "Someone signed up with it, but has not accepted yet" (4c).
+- The link has expired, been used or been revoked (2c).
+- Someone else already signed up with the link. They are sent to Login with the
+  message that they need an invite (1c).
+- Ben already uses Settle and is signed in. The link opens at step 6.
+
+**Flow B: adding someone who already uses Settle.** Asha adds Tom, in person.
+
+| Step | Who | What happens | State |
+|---|---|---|---|
+| 1 | Tom | Opens Account and shows the QR code | 17a, 17f |
+| 2 | Asha | Opens Add friend and taps Scan QR code, or types the friend code | 4a, 5a |
+| 3 | Asha | Checks it is the right person and sends a request | 6a |
+| 4 | Asha | Sees Tom under "Waiting for an answer" | 3h |
+| 5 | Tom | Sees the request on Friends and accepts or declines | 3e |
+| 6 | Both | Are friends | 3a |
+
 ### Screen 2: Invite link
 
 **Purpose:** the first thing a new person ever sees. It should feel personal and
 trustworthy.
 
-**Shows:** the inviter's photo and name, what Settle is in one line, and one
-clear action.
+**Shows, from top to bottom**
 
-| ID | State | Content |
-|---|---|---|
-| 2a | Not signed in | "Asha Rao invited you to Settle". Button: Continue with Google. |
-| 2b | Signed in | "Asha Rao wants to be friends". Buttons: Accept, Not now. |
-| 2c | Link no longer works | Expired, used or cancelled; the app does not say which. "Ask your friend for a new link." |
-| 2d | Your own link | "This is your own invite. Send it to the friend you want to invite. It works once." |
+1. App name, small
+2. The inviter's photo, large
+3. Title, such as "Asha Rao invited you to Settle"
+4. One line of explanation
+5. One clear main action
+
+| ID | State | Title | Text | Actions |
+|---|---|---|---|---|
+| 2a | Not signed in | Asha Rao invited you to Settle | Settle keeps track of shared expenses. Sign in to accept. | Continue with Google |
+| 2b | Signed in | Asha Rao wants to be friends | Friends can share expenses with each other. | Accept, Not now |
+| 2c | Link no longer works | This invite no longer works | It may have expired, been used, or been cancelled. Ask your friend for a new link. | Go to Settle |
+| 2d | Your own link | This is your own invite | Send this link to the friend you want to invite. It works once. | Go to Settle |
+| 2e | Accepting | As 2b | As 2b | Accept is disabled and shows progress |
+
+In 2c, do not show a photo or a name: the app does not say whose link it was.
 
 ### Screen 3: Friends (home)
 
-**Purpose:** see at a glance who you owe and who owes you.
+**Purpose:** see at a glance who you owe and who owes you. This is the first
+screen after signing in.
 
-**Shows**
+**Shows, from top to bottom**
 
-- Overall totals per currency: you owe ₹3,146.67 and €20.00; you are owed ₹133.33
-- Requests waiting for your answer: photo, name, Accept, Decline
-- Friends: photo, name, overall balance. Tapping opens Screen 7.
-- Requests you sent: name, Cancel
-- Button: Add friend
+1. Header: title "Friends", your photo (opens Account)
+2. Overall totals per currency: you owe ₹3,146.67 and €20.00; you are owed
+   ₹133.33
+3. **Wants to be friends**, only when there are requests. Each row has a photo,
+   a name, Accept and Decline. Declining does not tell the other person.
+4. **Your friends**, in alphabetical order. Each row has a photo, a name and the
+   overall balance. Tapping a row opens Screen 7.
+5. **Waiting for an answer**, only when you have sent requests. Each row has a
+   photo, a name and Cancel.
+6. Button: Add friend. It must be easy to reach even with a long list.
 
 The Friends tab shows a badge with the number of requests waiting for you.
 
@@ -192,8 +245,23 @@ The Friends tab shows a badge with the number of requests waiting for you.
 | 3b | New user | No friends. Explain the first step and offer "Invite a friend". |
 | 3c | Friends, but no expenses | Encourage adding the first expense |
 | 3d | Everything settled | A calm "You are all settled up" |
-| 3e | Only a request waiting | One incoming request and no friends |
+| 3e | Only a request waiting | Priya Nair asks to be friends. No friends yet. |
 | 3f | Loading | Skeleton |
+| 3g | Just became friends | First friend in the list, with the toast "You are now friends" |
+| 3h | Request just sent | Tom Becker under "Waiting for an answer", with the toast "Request sent" |
+| 3i | Request has gone | Asha taps Accept, but the request was cancelled. Toast: "That request is no longer there." The row disappears. |
+| 3j | Long list | 20 friends, scrolling |
+
+**Friend row.** Please design these cases as one component:
+
+| Case | Example |
+|---|---|
+| Photo, and no photo | A picture, or initials on a plain circle |
+| One currency | You owe ₹3,146.67 |
+| Two currencies | Owes you ₹133.33 · You owe €20.00 |
+| Settled up | Settled up |
+| Nothing yet | No expenses yet |
+| Long name | Maximiliana Featherstonehaugh-Cholmondeley, with a balance still readable |
 
 ### Screen 4: Add friend
 
@@ -203,17 +271,19 @@ must easily see which one is theirs.
 - **They are new to Settle:** send them an invite link.
 - **They already use Settle:** use a friend code or QR code.
 
-**Shows**
+**Shows, from top to bottom**
 
-- *Invite:* "Create invite link". Once created, the link with a Copy button and
-  the note "Copy this link now. It will not be shown again." Each link works for
-  one person and lasts 7 days.
-- *Open invites:* created date, expiry date, status and Revoke. Status is "Not
-  used yet" or "Someone signed up with it, but has not accepted yet".
-- *Find:* a field for a friend code, a Find button, and "Scan QR code"
-- *Your code:* your QR code, the code `7K2M-Q9XD`, Copy and Replace
-
-The QR code is always dark on a white background, in both themes.
+1. **Invite someone new.** Text: "They need a link to join Settle. Each link
+   works for one person and lasts 7 days." Button: Create invite link.
+2. The new link, once created: the link in a read-only field, a Copy button, and
+   "Copy this link now. It will not be shown again." The button becomes "Create
+   another link".
+3. **Open invites**, only when there are some. Each row has the expiry date, a
+   status and Revoke. Status is "Not used yet" or "Someone signed up with it, but
+   has not accepted yet". The app cannot show who an unused link was meant for.
+4. **Find someone on Settle.** A field for a friend code (example `7K2M-Q9XD`), a
+   Find button, and "Scan QR code".
+5. A link, "Show my code", which opens Account.
 
 | ID | State | Content |
 |---|---|---|
@@ -222,6 +292,7 @@ The QR code is always dark on a white background, in both themes.
 | 4c | Several open invites | Three rows showing both statuses |
 | 4d | Invalid code typed | "That is not a friend code. Codes look like 7K2M-Q9XD." |
 | 4e | Copied | Feedback after Copy |
+| 4f | Invite revoked | The row disappears, and so does the link if it was showing |
 
 ### Screen 5: QR scanner
 
@@ -478,14 +549,61 @@ Undo. Either person can undo it. Payments cannot be edited.
 | 16b | The other person recorded it | ₹300.00 from Diego. "Recorded by Diego". |
 | 16c | Covers several places | Breakdown as in 15a |
 
-### Shared pages and account menu
+### Screen 17: Account
+
+**Purpose:** show your code so a friend can add you, and sign out. People will
+hold this screen up for someone else to scan, so the QR code is the main element.
+
+**Opens from:** your photo at the top right of Friends and Groups, and "Show my
+code" on Add friend.
+
+**Shows, from top to bottom**
+
+1. Back button and the title "Account"
+2. Your photo (large), name and email. These come from your Google account and
+   cannot be edited in Settle, so do not show an edit button.
+3. **Your friend code** card:
+   - The QR code, large. Tapping it opens the enlarged view (17f).
+   - The friend code in large, evenly spaced characters: `7K2M-Q9XD`
+   - Text: "Show this to someone who already uses Settle. You decide whether to
+     accept them."
+   - Copy code
+   - Replace code, as a quiet action. It asks for confirmation (D-4).
+4. A pointer for people who are not on Settle yet: "Friend not on Settle? Send an
+   invite link." It opens Add friend.
+5. Sign out, at the bottom, clearly separate
+
+**QR code rules**
+
+- Always dark on white with a white margin, in both themes. Scanners often fail
+  on inverted codes.
+- At least 200 × 200 px on a phone
+- No logo or decoration inside the code
+- It opens a link ending in `/add/7K2MQ9XD`, so a phone's normal camera app works
+  too
+
+**Codes** are 8 characters, shown as two groups of 4. They use digits and capital
+letters but never I, L, O or U, because those are easy to misread. Use a font in
+which 0, 8 and B look clearly different.
+
+| ID | State | Content |
+|---|---|---|
+| 17a | Normal | Asha Rao, asha@example.com, with a photo |
+| 17b | No photo | Initials instead |
+| 17c | Long name and email | Maximiliana Featherstonehaugh-Cholmondeley, maximiliana.featherstonehaugh@example.com |
+| 17d | Code copied | Feedback after Copy |
+| 17e | Code replaced | A new code and QR code, with the toast "Your friend code was replaced" |
+| 17f | Enlarged QR code | Full screen on white: your name, the QR code as large as possible, the code below it, and Close |
+| 17g | Signing out | Button disabled, showing progress |
+| 17h | Loading | Skeleton |
+
+### Shared pages
 
 | ID | Item | Content |
 |---|---|---|
-| S-1 | Account menu | Photo, name, email, Your friend code, Sign out |
-| S-2 | Page not found | Also used when someone has no access. Button: Go home. |
-| S-3 | Something went wrong | Button: Try again |
-| S-4 | Session ended | "Please sign in again" |
+| S-1 | Page not found | Also used when someone has no access. Button: Go home. |
+| S-2 | Something went wrong | Button: Try again |
+| S-3 | Session ended | "Please sign in again" |
 
 ## 6. Confirmation dialogs
 
@@ -507,8 +625,9 @@ Each has Cancel and a button that names the action. Never use "OK" or "Yes".
 
 1. **Every state above at phone size in the light theme**, with its ID as the
    frame name.
-2. **Desktop size** for states 3a, 4b, 7a, 8d, 9b, 10a, 11a, 13a, 13b and 15a.
-3. **Dark theme** for states 2a, 3a, 8d, 9e, 13b and 15a.
+2. **Desktop size** for states 2a, 3a, 4b, 7a, 8d, 9b, 10a, 11a, 13a, 13b, 15a and
+   17a.
+3. **Dark theme** for states 2a, 3a, 8d, 9e, 13b, 15a and 17a.
 4. **A component sheet:** balance, amount field, person row, expense row, payment
    row, group row, split row with running check, empty state, banner, toast and
    skeletons. Show every variant, including hover, focus, disabled and error.

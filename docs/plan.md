@@ -50,7 +50,8 @@ page covers what we are building, the decisions behind it, and the build order.
 - Group members need not be friends with each other. They can still share
   expenses and settle up.
 - Any member can add or remove people. You can leave, or be removed, only when
-  you are settled up with every other member.
+  you are settled up with every other member. After that, expenses and payments
+  that involve you in that group can no longer be changed or undone.
 
 **Expenses**
 

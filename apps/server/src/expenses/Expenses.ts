@@ -2,115 +2,49 @@ import {
   Expense,
   ExpenseChanged,
   ExpenseId,
-  ExpenseIdTaken,
   type ExpenseInput,
   ExpenseNotFound,
-  ExpensePage,
+  type ExpensePlace,
+  IdTaken,
+  MemberLeft,
   NotAParticipant,
   NotExpenseCreator,
   NotFriends,
-  PersonNotFound,
   splitExpense,
   UserId,
 } from "@settle/domain"
 import { Array as Arr, Context, Effect, Layer, Schema } from "effect"
 import { SqlClient, SqlSchema } from "effect/sql"
 import { Friends } from "../friends/Friends.ts"
-
-const PAGE_SIZE = 30
-
-const ExpenseRow = Schema.Struct({ expense: Expense })
+import { Groups } from "../groups/Groups.ts"
+import { expenseJson } from "./expenseJson.ts"
 
 const make = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient
   const friends = yield* Friends
-
-  /** One JSON object per expense, in the shape of `Expense`. */
-  const selectExpense = sql`
-    SELECT json_build_object(
-      'id', expenses.id,
-      'description', description,
-      'amount', amount,
-      'currency', currency,
-      'paidBy', paid_by,
-      'spentOn', spent_on,
-      'splitMethod', split_method,
-      'createdBy', created_by,
-      'version', version,
-      'shares', (
-        SELECT json_agg(
-          json_build_object(
-            'userId', user_id,
-            'amount', expense_shares.amount,
-            'basisPoints', basis_points
-          ) ORDER BY lower(users.name), users.id
-        )
-        FROM expense_shares JOIN users ON users.id = user_id
-        WHERE expense_id = expenses.id
-      ),
-      'people', (
-        SELECT json_agg(
-          json_build_object('id', users.id, 'name', users.name, 'image', users.image)
-          ORDER BY lower(users.name), users.id
-        )
-        FROM users WHERE users.id IN (user_a, user_b)
-      )
-    ) AS expense
-    FROM expenses`
+  const groups = yield* Groups
 
   const expenseById = SqlSchema.findAll({
     Request: Schema.Struct({ me: UserId, id: ExpenseId }),
-    Result: ExpenseRow,
+    Result: Schema.Struct({ expense: Expense }),
     execute: ({ me, id }) => sql`
-      ${selectExpense}
-      WHERE expenses.id = ${id} AND deleted_at IS NULL AND ${me} IN (user_a, user_b)`,
-  })
-
-  const expensesBetween = SqlSchema.findAll({
-    Request: Schema.Struct({
-      one: UserId,
-      other: UserId,
-      before: Schema.UndefinedOr(ExpenseId),
-      limit: Schema.Int,
-    }),
-    Result: ExpenseRow,
-    execute: ({ one, other, before, limit }) => {
-      const [a, b] = [one, other].sort()
-      // Deleted expenses keep their row, so `before` works even if that one is gone.
-      const afterCursor =
-        before === undefined
-          ? sql``
-          : sql`AND (spent_on, created_at, expenses.id) < (
-              SELECT last.spent_on, last.created_at, last.id FROM expenses AS last
-              WHERE last.id = ${before} AND last.user_a = ${a} AND last.user_b = ${b}
-            )`
-      return sql`
-        ${selectExpense}
-        WHERE user_a = ${a} AND user_b = ${b} AND deleted_at IS NULL ${afterCursor}
-        ORDER BY spent_on DESC, created_at DESC, expenses.id DESC
-        LIMIT ${limit}`
-    },
+      SELECT ${expenseJson(sql)} AS expense
+      FROM expenses
+      WHERE id = ${id} AND deleted_at IS NULL
+        AND (
+          ${me} IN (user_a, user_b)
+          OR EXISTS (
+            SELECT 1 FROM group_members
+            WHERE group_members.group_id = expenses.group_id
+              AND user_id = ${me} AND left_at IS NULL
+          )
+        )`,
   })
 
   const get = Effect.fn("Expenses.get")(function* (me: UserId, id: ExpenseId) {
     const [row] = yield* Effect.orDie(expenseById({ me, id }))
     if (row === undefined) return yield* new ExpenseNotFound()
     return row.expense
-  })
-
-  const listWith = Effect.fn("Expenses.listWith")(function* (
-    me: UserId,
-    friend: UserId,
-    before: ExpenseId | undefined,
-  ) {
-    if (!(yield* friends.areFriends(me, friend))) return yield* new PersonNotFound()
-    const rows = yield* Effect.orDie(
-      expensesBetween({ one: me, other: friend, before, limit: PAGE_SIZE + 1 }),
-    )
-    return new ExpensePage({
-      expenses: rows.slice(0, PAGE_SIZE).map((row) => row.expense),
-      hasMore: rows.length > PAGE_SIZE,
-    })
   })
 
   /** Checks that everyone named belongs to the expense, and works out the shares. */
@@ -126,27 +60,53 @@ const make = Effect.gen(function* () {
     return Arr.map(shares, (share) => ({ expenseId: id, ...share }))
   })
 
+  /** Locks the place and returns who an expense there can involve. */
+  const lockPlace = Effect.fnUntraced(function* (me: UserId, place: ExpensePlace) {
+    if (place.type === "group") {
+      yield* groups.lock(place.groupId)
+      yield* groups.requireMember(me, place.groupId)
+      return yield* groups.memberIds(place.groupId)
+    }
+    yield* friends.lockPair(me, place.friendId)
+    if (!(yield* friends.areFriends(me, place.friendId))) return yield* new NotFriends()
+    return [me, place.friendId]
+  })
+
   const create = Effect.fn("Expenses.create")(function* (
     me: UserId,
     expense: {
       readonly id: ExpenseId
-      readonly friendId: UserId
+      readonly place: ExpensePlace
       readonly input: ExpenseInput
     },
   ) {
-    const { id, friendId, input } = expense
-    const shares = yield* sharesFor(id, [me, friendId], input)
+    const { id, place, input } = expense
+    const columns =
+      place.type === "group"
+        ? { groupId: place.groupId, userA: null, userB: null }
+        : {
+            groupId: null,
+            userA: [me, place.friendId].sort()[0],
+            userB: [me, place.friendId].sort()[1],
+          }
 
     return yield* Effect.gen(function* () {
-      yield* friends.lockPair(me, friendId)
-      if (!(yield* friends.areFriends(me, friendId))) return yield* new NotFriends()
+      const people = yield* lockPlace(me, place)
 
-      const [userA, userB] = [me, friendId].sort()
+      // A retry of something we already saved. Nothing about it needs checking again.
+      const [saved] = yield* sql`
+        SELECT 1 FROM expenses
+        WHERE id = ${id} AND created_by = ${me} AND deleted_at IS NULL
+          AND group_id IS NOT DISTINCT FROM ${columns.groupId}
+          AND user_a IS NOT DISTINCT FROM ${columns.userA}
+          AND user_b IS NOT DISTINCT FROM ${columns.userB}`
+      if (saved !== undefined) return yield* Effect.orDie(get(me, id))
+
+      const shares = yield* sharesFor(id, people, input)
       const inserted = yield* sql`
         INSERT INTO expenses ${sql.insert({
           id,
-          userA,
-          userB,
+          ...columns,
           description: input.description,
           amount: input.amount,
           currency: input.currency,
@@ -157,37 +117,36 @@ const make = Effect.gen(function* () {
         })}
         ON CONFLICT (id) DO NOTHING
         RETURNING id`
-
-      if (inserted.length === 0) {
-        // Either a retry of something we already saved, or an id clash.
-        const [mine] = yield* sql`
-          SELECT 1 FROM expenses
-          WHERE id = ${id} AND created_by = ${me} AND deleted_at IS NULL
-            AND user_a = ${userA} AND user_b = ${userB}`
-        if (mine === undefined) return yield* new ExpenseIdTaken()
-      } else {
-        yield* sql`INSERT INTO expense_shares ${sql.insert(shares)}`
-      }
+      if (inserted.length === 0) return yield* new IdTaken()
+      yield* sql`INSERT INTO expense_shares ${sql.insert(shares)}`
       return yield* Effect.orDie(get(me, id))
     }).pipe(sql.withTransaction, Effect.catchTag("SqlError", Effect.die))
   })
 
   /**
-   * Locks an expense for a change by `me` and returns the two friends. Call it
-   * in a transaction.
+   * Locks an expense for a change by `me`, and returns who it can involve. Call
+   * it in a transaction.
    */
   const lockForChange = Effect.fnUntraced(function* (me: UserId, id: ExpenseId) {
-    const { people } = yield* get(me, id)
-    const other = people.find((person) => person.id !== me)?.id
-    if (other === undefined) return yield* Effect.die(new Error(`Expense ${id} has one person`))
+    const { group, people } = yield* get(me, id)
+    const friendId = people.find((person) => person.id !== me)?.id
+    const place: ExpensePlace | undefined =
+      group !== null
+        ? { type: "group", groupId: group.id }
+        : friendId && { type: "friend", friendId }
+    if (place === undefined) return yield* Effect.die(new Error(`Expense ${id} has one person`))
 
-    // Look again once we hold the lock: it may have just been deleted.
-    yield* friends.lockPair(me, other)
+    // Once they are no longer friends, the other person could not see or settle
+    // the change. The same goes for someone who has left the group.
+    const allowed = yield* lockPlace(me, place).pipe(
+      Effect.catchTag("GroupNotFound", () => Effect.fail(new ExpenseNotFound())),
+    )
+    // Look again now that we hold the lock: it may have just been deleted.
     const current = yield* get(me, id)
     if (current.createdBy !== me) return yield* new NotExpenseCreator()
-    // After that, the other person could no longer see or settle the change.
-    if (!(yield* friends.areFriends(me, other))) return yield* new NotFriends()
-    return { current, people: [me, other] }
+    const [gone] = current.leftGroup
+    if (gone !== undefined) return yield* new MemberLeft({ userId: gone })
+    return { current, people: allowed }
   })
 
   const update = Effect.fn("Expenses.update")(function* (
@@ -228,14 +187,7 @@ const make = Effect.gen(function* () {
     }).pipe(sql.withTransaction, Effect.catchTag("SqlError", Effect.die))
   })
 
-  return {
-    get,
-    /** One page of one-to-one expenses with a friend, newest first. */
-    listWith,
-    create,
-    update,
-    remove,
-  }
+  return { get, create, update, remove }
 })
 
 export class Expenses extends Context.Service<Expenses, Effect.Success<typeof make>>()(
