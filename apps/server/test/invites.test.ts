@@ -93,7 +93,7 @@ layer(TestApp.layer)("Invites", (it) => {
       yield* ben.invites.accept({ payload: { token } })
       const { friends } = yield* asha.api.friends.overview()
       assert.deepStrictEqual(
-        friends.map((friend) => friend.name),
+        friends.map((friend) => friend.person.name),
         ["Ben"],
       )
       assert.deepStrictEqual(yield* asha.api.invites.list(), [])

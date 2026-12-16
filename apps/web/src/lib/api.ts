@@ -70,6 +70,7 @@ const messages: Record<string, string> = {
   CannotAddYourself: "You cannot add yourself.",
   FriendRequestNotFound: "That request is no longer there.",
   InviteNotFound: "That invite no longer works.",
+  NotSettledUp: "Settle up before removing this friend.",
   PersonNotFound: "That person could not be found.",
   Unauthorized: "Your session has ended. Please sign in again.",
 }

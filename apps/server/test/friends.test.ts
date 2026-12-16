@@ -5,7 +5,7 @@ import { TestApp } from "./support/TestApp.ts"
 
 /** The overview as names, which is easier to compare. */
 const names = (overview: FriendsOverview) => ({
-  friends: overview.friends.map((friend) => friend.name),
+  friends: overview.friends.map((friend) => friend.person.name),
   incoming: overview.incoming.map((request) => request.person.name),
   outgoing: overview.outgoing.map((request) => request.person.name),
 })

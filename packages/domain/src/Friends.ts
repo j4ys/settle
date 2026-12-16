@@ -1,4 +1,5 @@
 import { Schema } from "effect"
+import { Balance } from "./Money.ts"
 import { Person } from "./User.ts"
 
 export const FriendRequestId = Schema.String.check(Schema.isUUID()).pipe(
@@ -13,10 +14,18 @@ export class FriendRequest extends Schema.Class<FriendRequest>("@settle/domain/F
   person: Person,
 }) {}
 
+export class Friend extends Schema.Class<Friend>("@settle/domain/Friend")({
+  person: Person,
+  /** One per currency that is not settled. Empty when everything is settled. */
+  balances: Schema.Array(Balance),
+  /** Tells "settled up" apart from "no expenses yet". */
+  hasExpenses: Schema.Boolean,
+}) {}
+
 export class FriendsOverview extends Schema.Class<FriendsOverview>(
   "@settle/domain/FriendsOverview",
 )({
-  friends: Schema.Array(Person),
+  friends: Schema.Array(Friend),
   incoming: Schema.Array(FriendRequest),
   outgoing: Schema.Array(FriendRequest),
 }) {}
@@ -63,6 +72,20 @@ export class CannotAddYourself extends Schema.TaggedError<CannotAddYourself>()(
 
 export class AlreadyFriends extends Schema.TaggedError<AlreadyFriends>()(
   "AlreadyFriends",
+  {},
+  { httpApiStatus: 409 },
+) {}
+
+/** You can only share one-to-one expenses with a friend. */
+export class NotFriends extends Schema.TaggedError<NotFriends>()(
+  "NotFriends",
+  {},
+  { httpApiStatus: 409 },
+) {}
+
+/** A friend cannot be removed while either of you owes the other money. */
+export class NotSettledUp extends Schema.TaggedError<NotSettledUp>()(
+  "NotSettledUp",
   {},
   { httpApiStatus: 409 },
 ) {}

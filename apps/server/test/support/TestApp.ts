@@ -6,6 +6,7 @@ import { FetchHttpClient, HttpRouter, HttpServer } from "effect/http"
 import { HttpApiClient } from "effect/http-api"
 import type { SqlClient } from "effect/sql"
 import type { Auth } from "../../src/auth/Auth.ts"
+import type { Expenses } from "../../src/expenses/Expenses.ts"
 import type { Friends } from "../../src/friends/Friends.ts"
 import { Routes } from "../../src/http/Routes.ts"
 import { Invites } from "../../src/invites/Invites.ts"
@@ -23,7 +24,7 @@ const cookiesFrom = (response: Response) =>
 
 const make = Effect.gen(function* () {
   const invites = yield* Invites
-  const infra = yield* Effect.context<Auth | Friends | Invites | SqlClient.SqlClient>()
+  const infra = yield* Effect.context<Auth | Expenses | Friends | Invites | SqlClient.SqlClient>()
 
   yield* Effect.acquireRelease(
     Effect.sync(() => {

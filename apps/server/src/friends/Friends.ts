@@ -1,12 +1,14 @@
 import {
   AlreadyFriends,
   CannotAddYourself,
+  Friend,
   FriendCode,
   FriendRequest,
   FriendRequestId,
   FriendRequestNotFound,
   FriendsOverview,
   LookupResult,
+  NotSettledUp,
   Person,
   PersonNotFound,
   SendRequestResult,
@@ -14,7 +16,10 @@ import {
 } from "@settle/domain"
 import { Context, Effect, Layer, Option, Schema } from "effect"
 import { SqlClient, SqlSchema } from "effect/sql"
+import { Balances } from "../expenses/Balances.ts"
 import { newFriendCode } from "./newFriendCode.ts"
+
+const FriendRow = Schema.Struct({ ...Person.fields, hasExpenses: Schema.Boolean })
 
 const RequestRow = Schema.Struct({
   requestId: FriendRequestId,
@@ -28,15 +33,22 @@ const toFriendRequest = ({ requestId, id, name, image }: typeof RequestRow.Type)
 
 const make = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient
+  const balances = yield* Balances
 
   const friendsOf = SqlSchema.findAll({
     Request: UserId,
-    Result: Person,
+    Result: FriendRow,
     execute: (me) => sql`
-      SELECT users.id, users.name, users.image
+      SELECT users.id, users.name, users.image,
+             EXISTS (
+               SELECT 1 FROM expenses
+               WHERE expenses.user_a = friendships.user_a
+                 AND expenses.user_b = friendships.user_b
+                 AND deleted_at IS NULL
+             ) AS has_expenses
       FROM friendships
       JOIN users ON users.id = CASE WHEN user_a = ${me} THEN user_b ELSE user_a END
-      WHERE user_a = ${me} OR user_b = ${me}
+      WHERE friendships.user_a = ${me} OR friendships.user_b = ${me}
       ORDER BY lower(users.name), users.id`,
   })
 
@@ -84,8 +96,8 @@ const make = Effect.gen(function* () {
 
   /**
    * Makes other changes to the same pair of people wait until this transaction
-   * ends. Without it, two requests that cross could both be saved, or a request
-   * could be saved between people who have just become friends.
+   * ends. Without it, two requests that cross could both be saved, or an expense
+   * could be added while the friendship is being removed.
    */
   const lockPair = (one: UserId, other: UserId) =>
     Effect.orDie(
@@ -103,8 +115,27 @@ const make = Effect.gen(function* () {
       INSERT INTO friendships (user_a, user_b) VALUES (${a}, ${b}) ON CONFLICT DO NOTHING`)
   })
 
+  const listFriends = Effect.fnUntraced(function* (me: UserId) {
+    const rows = yield* Effect.orDie(friendsOf(me))
+    const owed = yield* balances.withEveryone(me)
+    return rows.map(
+      ({ hasExpenses, ...person }) =>
+        new Friend({
+          person: new Person(person),
+          balances: owed.get(person.id) ?? [],
+          hasExpenses,
+        }),
+    )
+  })
+
+  const get = Effect.fn("Friends.get")(function* (me: UserId, friendId: UserId) {
+    const friend = (yield* listFriends(me)).find(({ person }) => person.id === friendId)
+    if (friend === undefined) return yield* new PersonNotFound()
+    return friend
+  })
+
   const overview = Effect.fn("Friends.overview")(function* (me: UserId) {
-    const friends = yield* Effect.orDie(friendsOf(me))
+    const friends = yield* listFriends(me)
     const requests = yield* Effect.orDie(requestsOf(me))
     return new FriendsOverview({
       friends,
@@ -180,11 +211,15 @@ const make = Effect.gen(function* () {
   })
 
   const remove = Effect.fn("Friends.remove")(function* (me: UserId, friend: UserId) {
-    const [a, b] = [me, friend].sort()
-    const deleted = yield* Effect.orDie(
-      sql`DELETE FROM friendships WHERE user_a = ${a} AND user_b = ${b} RETURNING user_a`,
-    )
-    if (deleted.length === 0) return yield* new PersonNotFound()
+    yield* Effect.gen(function* () {
+      // Waits for any expense being saved between the two, then checks.
+      yield* lockPair(me, friend)
+      if (!(yield* areFriends(me, friend))) return yield* new PersonNotFound()
+      if ((yield* balances.between(me, friend)).length > 0) return yield* new NotSettledUp()
+
+      const [a, b] = [me, friend].sort()
+      yield* sql`DELETE FROM friendships WHERE user_a = ${a} AND user_b = ${b}`
+    }).pipe(sql.withTransaction, Effect.catchTag("SqlError", Effect.die))
   })
 
   const replaceFriendCode = Effect.fn("Friends.replaceFriendCode")(function* (me: UserId) {
@@ -196,6 +231,7 @@ const make = Effect.gen(function* () {
 
   return {
     overview,
+    get,
     lookup,
     sendRequest,
     acceptRequest,
@@ -205,6 +241,9 @@ const make = Effect.gen(function* () {
     replaceFriendCode,
     /** Makes two people friends and drops any request between them. Call it in a transaction. */
     connect,
+    areFriends,
+    /** Call it in a transaction, before reading anything the change depends on. */
+    lockPair,
   }
 })
 

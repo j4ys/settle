@@ -6,6 +6,8 @@
   and ¥500 is `500`. Floating point is never used.
 - Every amount is stored with an ISO 4217 currency code.
 - Amounts in different currencies are never added together.
+- One expense can be at most 100,000,000,000 units, which is a billion rupees,
+  euros or dollars. Below that, all the split arithmetic is exact.
 
 ## Tables
 
@@ -34,8 +36,9 @@ If two people send each other requests, the second request accepts the first.
 |---|---|---|
 | `groups` | `name`, `created_by` | |
 | `group_members` | `group_id`, `user_id`, `left_at` | Kept after leaving, so history still shows names. |
-| `expenses` | `group_id` (empty for one-to-one), `description`, `amount`, `currency`, `paid_by`, `split_method`, `spent_on`, `created_by`, `version`, `deleted_at` | |
-| `expense_shares` | `expense_id`, `user_id`, `amount`, `percent` | One row per included person. |
+| `expenses` | `user_a`, `user_b` (the two friends), `description`, `amount`, `currency`, `paid_by`, `split_method`, `spent_on`, `created_by`, `version`, `deleted_at` | Phase 3 adds `group_id`. An expense has either a group or two friends. |
+| `expense_shares` | `expense_id`, `user_id`, `amount`, `basis_points` | One row per included person. `basis_points` is hundredths of a percent, for percentage splits only. |
+| `debts` (view) | `debtor`, `creditor`, `currency`, `amount` | Who owes whom because of each expense. Every balance is a sum over it. |
 
 - Excluding someone means they have no share row. There is no "excluded" flag.
 - Shares must add up to the expense amount. The split function guarantees it, and

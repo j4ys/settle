@@ -4,7 +4,8 @@ A self-hosted app for sharing expenses with friends and groups.
 
 The [project plan](docs/plan.md) lists the features and the build order. Phases 0
 and 1 are in place: invite-only Google login, and adding friends by invite link,
-friend code or QR code.
+friend code or QR code. The server side of Phase 2, one-to-one expenses, is also
+done. Its screens are waiting for the mockups.
 
 ## Run it locally
 

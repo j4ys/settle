@@ -4,6 +4,7 @@ import { HttpEffect, HttpRouter } from "effect/http"
 import { HttpApiBuilder } from "effect/http-api"
 import { SqlClient } from "effect/sql"
 import { Auth } from "../auth/Auth.ts"
+import { Expenses } from "../expenses/Expenses.ts"
 import { Friends } from "../friends/Friends.ts"
 import { Invites } from "../invites/Invites.ts"
 import { AuthenticationLayer } from "./Authentication.ts"
@@ -39,8 +40,12 @@ const FriendsHandlers = HttpApiBuilder.group(
   "friends",
   Effect.fn(function* (handlers) {
     const friends = yield* Friends
+    const expenses = yield* Expenses
     return handlers.handleAll({
       overview: () => Effect.flatMap(CurrentUser, (me) => friends.overview(me.id)),
+      get: ({ params }) => Effect.flatMap(CurrentUser, (me) => friends.get(me.id, params.userId)),
+      expenses: ({ params, query }) =>
+        Effect.flatMap(CurrentUser, (me) => expenses.listWith(me.id, params.userId, query.before)),
       remove: ({ params }) =>
         Effect.flatMap(CurrentUser, (me) => friends.remove(me.id, params.userId)),
       lookup: ({ params }) =>
@@ -51,6 +56,25 @@ const FriendsHandlers = HttpApiBuilder.group(
         Effect.flatMap(CurrentUser, (me) => friends.acceptRequest(me.id, params.id)),
       deleteRequest: ({ params }) =>
         Effect.flatMap(CurrentUser, (me) => friends.deleteRequest(me.id, params.id)),
+    })
+  }),
+)
+
+const ExpensesHandlers = HttpApiBuilder.group(
+  SettleApi,
+  "expenses",
+  Effect.fn(function* (handlers) {
+    const expenses = yield* Expenses
+    return handlers.handleAll({
+      create: ({ payload: { id, friendId, ...input } }) =>
+        Effect.flatMap(CurrentUser, (me) => expenses.create(me.id, { id, friendId, input })),
+      get: ({ params }) => Effect.flatMap(CurrentUser, (me) => expenses.get(me.id, params.id)),
+      update: ({ params, payload: { version, ...input } }) =>
+        Effect.flatMap(CurrentUser, (me) =>
+          expenses.update(me.id, { id: params.id, version, input }),
+        ),
+      delete: ({ params }) =>
+        Effect.flatMap(CurrentUser, (me) => expenses.remove(me.id, params.id)),
     })
   }),
 )
@@ -86,6 +110,7 @@ const ApiRoutes = HttpApiBuilder.layer(SettleApi).pipe(
     SystemHandlers,
     MeHandlers,
     FriendsHandlers,
+    ExpensesHandlers,
     InvitesHandlers,
     InvitePreviewHandlers,
   ]),

@@ -66,15 +66,15 @@ function FriendsPage() {
 
       {data.friends.length > 0 ? (
         <ul className="divide-y">
-          {data.friends.map((friend) => (
-            <li key={friend.id}>
-              <PersonRow person={friend}>
+          {data.friends.map(({ person }) => (
+            <li key={person.id}>
+              <PersonRow person={person}>
                 <ConfirmButton
                   label="Remove"
-                  title={`Remove ${friend.name}?`}
+                  title={`Remove ${person.name}?`}
                   description="You will disappear from each other's friends list. You can add them again later."
                   disabled={busy}
-                  onConfirm={() => remove.mutate(friend.id)}
+                  onConfirm={() => remove.mutate(person.id)}
                 />
               </PersonRow>
             </li>

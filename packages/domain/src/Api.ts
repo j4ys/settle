@@ -1,13 +1,27 @@
 import { Context, Schema } from "effect"
 import { HttpApi, HttpApiEndpoint, HttpApiGroup, HttpApiMiddleware } from "effect/http-api"
+import {
+  Expense,
+  ExpenseChanged,
+  ExpenseId,
+  ExpenseIdTaken,
+  ExpenseInput,
+  ExpenseNotFound,
+  ExpensePage,
+  NotAParticipant,
+  NotExpenseCreator,
+} from "./Expenses.ts"
 import { FriendCode } from "./FriendCode.ts"
 import {
   AlreadyFriends,
   CannotAddYourself,
+  Friend,
   FriendRequestId,
   FriendRequestNotFound,
   FriendsOverview,
   LookupResult,
+  NotFriends,
+  NotSettledUp,
   PersonNotFound,
   SendRequestResult,
 } from "./Friends.ts"
@@ -19,6 +33,7 @@ import {
   InvitePreview,
   InviteToken,
 } from "./Invites.ts"
+import { SplitDoesNotAddUp } from "./Split.ts"
 import { Me, UserId } from "./User.ts"
 
 export class CurrentUser extends Context.Service<CurrentUser, Me>()("@settle/domain/CurrentUser") {}
@@ -53,6 +68,18 @@ export class FriendsApi extends HttpApiGroup.make("friends")
     HttpApiEndpoint.get("overview", "/friends", { success: FriendsOverview }),
     HttpApiEndpoint.delete("remove", "/friends/:userId", {
       params: { userId: UserId },
+      error: [PersonNotFound, NotSettledUp],
+    }),
+    HttpApiEndpoint.get("get", "/friends/:userId", {
+      params: { userId: UserId },
+      success: Friend,
+      error: PersonNotFound,
+    }),
+    /** One-to-one expenses. For the next page, pass the last id as `before`. */
+    HttpApiEndpoint.get("expenses", "/friends/:userId/expenses", {
+      params: { userId: UserId },
+      query: { before: Schema.optional(ExpenseId) },
+      success: ExpensePage,
       error: PersonNotFound,
     }),
     HttpApiEndpoint.get("lookup", "/people/:friendCode", {
@@ -73,6 +100,39 @@ export class FriendsApi extends HttpApiGroup.make("friends")
     HttpApiEndpoint.delete("deleteRequest", "/friend-requests/:id", {
       params: { id: FriendRequestId },
       error: FriendRequestNotFound,
+    }),
+  )
+  .middleware(Authentication) {}
+
+export class ExpensesApi extends HttpApiGroup.make("expenses")
+  .add(
+    /** Safe to retry: sending the same id again returns the saved expense. */
+    HttpApiEndpoint.post("create", "/expenses", {
+      payload: Schema.Struct({ id: ExpenseId, friendId: UserId, ...ExpenseInput.fields }),
+      success: Expense,
+      error: [NotFriends, NotAParticipant, SplitDoesNotAddUp, ExpenseIdTaken],
+    }),
+    HttpApiEndpoint.get("get", "/expenses/:id", {
+      params: { id: ExpenseId },
+      success: Expense,
+      error: ExpenseNotFound,
+    }),
+    HttpApiEndpoint.put("update", "/expenses/:id", {
+      params: { id: ExpenseId },
+      payload: Schema.Struct({ version: Schema.Int, ...ExpenseInput.fields }),
+      success: Expense,
+      error: [
+        ExpenseNotFound,
+        NotExpenseCreator,
+        ExpenseChanged,
+        NotFriends,
+        NotAParticipant,
+        SplitDoesNotAddUp,
+      ],
+    }),
+    HttpApiEndpoint.delete("delete", "/expenses/:id", {
+      params: { id: ExpenseId },
+      error: [ExpenseNotFound, NotExpenseCreator, NotFriends],
     }),
   )
   .middleware(Authentication) {}
@@ -105,6 +165,7 @@ export class SettleApi extends HttpApi.make("settle")
   .add(SystemApi)
   .add(MeApi)
   .add(FriendsApi)
+  .add(ExpensesApi)
   .add(InvitesApi)
   .add(InvitePreviewApi)
   .prefix("/api") {}

@@ -41,13 +41,16 @@ page covers what we are building, the decisions behind it, and the build order.
 - The QR code contains an ordinary link (`/add/<code>`), so a phone's camera app
   can open it. The app also has its own scanner.
 - You can replace your friend code at any time. The old one stops working.
+- You can remove a friend only when you are settled up. The expenses you shared
+  are kept but can no longer be changed.
 
 **Groups**
 
 - Friends are added to a group directly, without a second acceptance.
 - Group members need not be friends with each other. They can still share
   expenses and settle up.
-- You can leave, or be removed, only when your balance in that group is zero.
+- Any member can add or remove people. You can leave, or be removed, only when
+  you are settled up with every other member.
 
 **Expenses**
 
