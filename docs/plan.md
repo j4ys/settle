@@ -5,6 +5,7 @@ page covers what we are building, the decisions behind it, and the build order.
 
 - [architecture.md](architecture.md): how the code is organised and deployed
 - [data-model.md](data-model.md): tables, splitting rules and balance rules
+- [design-brief.md](design-brief.md): every screen and state, for designing mockups
 
 ## Features
 
