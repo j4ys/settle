@@ -1,4 +1,4 @@
-import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query"
+import { useQueryClient } from "@tanstack/react-query"
 import { createFileRoute, Link, Outlet, redirect } from "@tanstack/react-router"
 import { LogOutIcon } from "lucide-react"
 import { toast } from "sonner"
@@ -12,7 +12,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { meQuery } from "@/lib/api"
+import { meQuery, useMe } from "@/lib/api"
 import { authClient } from "@/lib/auth"
 
 /** Layout for every page that needs a signed-in user. */
@@ -22,7 +22,6 @@ export const Route = createFileRoute("/_app")({
     if (me === null) {
       throw redirect({ to: "/login", search: { redirect: location.href } })
     }
-    return { me }
   },
   component: AppLayout,
 })
@@ -45,8 +44,7 @@ function AppLayout() {
 
 function AccountMenu() {
   const queryClient = useQueryClient()
-  const { data: me } = useSuspenseQuery(meQuery)
-  if (me === null) return null
+  const me = useMe()
 
   const signOut = async () => {
     const { error } = await authClient.signOut()
@@ -67,7 +65,10 @@ function AccountMenu() {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
-        <DropdownMenuLabel className="truncate">{me.email}</DropdownMenuLabel>
+        <DropdownMenuLabel>
+          <div className="truncate text-foreground">{me.name}</div>
+          <div className="truncate font-normal">{me.email}</div>
+        </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={signOut}>
           <LogOutIcon />

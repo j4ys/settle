@@ -12,6 +12,9 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppIndexRouteImport } from './routes/_app.index'
+import { Route as InviteTokenRouteImport } from './routes/invite.$token'
+import { Route as AppAddIndexRouteImport } from './routes/_app.add.index'
+import { Route as AppAddCodeRouteImport } from './routes/_app.add.$code'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -27,32 +30,64 @@ const AppIndexRoute = AppIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppRoute,
 } as any)
+const InviteTokenRoute = InviteTokenRouteImport.update({
+  id: '/invite/$token',
+  path: '/invite/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppAddIndexRoute = AppAddIndexRouteImport.update({
+  id: '/add/',
+  path: '/add/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAddCodeRoute = AppAddCodeRouteImport.update({
+  id: '/add/$code',
+  path: '/add/$code',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/login': typeof LoginRoute
+  '/invite/$token': typeof InviteTokenRoute
+  '/add/$code': typeof AppAddCodeRoute
+  '/add/': typeof AppAddIndexRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
+  '/invite/$token': typeof InviteTokenRoute
   '/': typeof AppIndexRoute
+  '/add/$code': typeof AppAddCodeRoute
+  '/add': typeof AppAddIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
+  '/invite/$token': typeof InviteTokenRoute
   '/_app/': typeof AppIndexRoute
+  '/_app/add/$code': typeof AppAddCodeRoute
+  '/_app/add/': typeof AppAddIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/login'
+  fullPaths: '/' | '/login' | '/invite/$token' | '/add/$code' | '/add/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/login' | '/'
-  id: '__root__' | '/_app' | '/login' | '/_app/'
+  to: '/login' | '/invite/$token' | '/' | '/add/$code' | '/add'
+  id:
+    | '__root__'
+    | '/_app'
+    | '/login'
+    | '/invite/$token'
+    | '/_app/'
+    | '/_app/add/$code'
+    | '/_app/add/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   LoginRoute: typeof LoginRoute
+  InviteTokenRoute: typeof InviteTokenRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -78,15 +113,40 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/invite/$token': {
+      id: '/invite/$token'
+      path: '/invite/$token'
+      fullPath: '/invite/$token'
+      preLoaderRoute: typeof InviteTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_app/add/': {
+      id: '/_app/add/'
+      path: '/add'
+      fullPath: '/add/'
+      preLoaderRoute: typeof AppAddIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/add/$code': {
+      id: '/_app/add/$code'
+      path: '/add/$code'
+      fullPath: '/add/$code'
+      preLoaderRoute: typeof AppAddCodeRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
 interface AppRouteChildren {
   AppIndexRoute: typeof AppIndexRoute
+  AppAddCodeRoute: typeof AppAddCodeRoute
+  AppAddIndexRoute: typeof AppAddIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppIndexRoute: AppIndexRoute,
+  AppAddCodeRoute: AppAddCodeRoute,
+  AppAddIndexRoute: AppAddIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
@@ -94,6 +154,7 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   LoginRoute: LoginRoute,
+  InviteTokenRoute: InviteTokenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
