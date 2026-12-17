@@ -31,8 +31,8 @@ export function SignInButton({
   }
 
   return (
-    <Button onClick={signIn} disabled={pending}>
-      Continue with Google
+    <Button size="lg" onClick={signIn} pending={pending}>
+      {pending ? "Opening Google…" : "Continue with Google"}
     </Button>
   )
 }

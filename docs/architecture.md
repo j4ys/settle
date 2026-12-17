@@ -104,3 +104,17 @@ internet -> Caddy (HTTPS) -> app (Node) -> Postgres (volume)
 | `PORT` | Server port |
 
 The server refuses to start if one is missing or invalid.
+
+## Rules for web code
+
+- Pages live in `apps/web/src/routes`, and one file is one address. `lib/api.ts`
+  holds every query and the text for every error.
+- Money and dates are formatted only by `lib/money.ts` and `lib/dates.ts`.
+- After any successful change, everything on screen is refetched and everything
+  else in memory is dropped. With this little data, that is simpler than
+  deciding what each change affects.
+- Whatever you create gets its id in the browser, once per form. Saving again
+  after a lost connection then never creates it twice.
+- "Not found" and "no access" show the same page.
+- The design follows the mockups, and `design-brief.md` for states without one.
+  Colours and corner sizes are variables in `index.css`.

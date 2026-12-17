@@ -1,49 +1,29 @@
-"use client"
+import { CircleAlertIcon, CheckIcon } from "lucide-react"
+import { Toaster as Sonner } from "sonner"
 
-import { useTheme } from "next-themes"
-import { Toaster as Sonner, type ToasterProps } from "sonner"
-import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
-
-const Toaster = ({ ...props }: ToasterProps) => {
-  const { theme = "system" } = useTheme()
-
+/** Dark pills in the light theme and the other way round, above the bottom bar. */
+export function Toaster() {
   return (
     <Sonner
-      theme={theme as ToasterProps["theme"]}
-      className="toaster group"
+      position="bottom-center"
+      offset={32}
+      mobileOffset={{ bottom: 112, left: 0, right: 0 }}
       icons={{
-        success: (
-          <CircleCheckIcon className="size-4" />
-        ),
-        info: (
-          <InfoIcon className="size-4" />
-        ),
-        warning: (
-          <TriangleAlertIcon className="size-4" />
-        ),
-        error: (
-          <OctagonXIcon className="size-4" />
-        ),
-        loading: (
-          <Loader2Icon className="size-4 animate-spin" />
-        ),
+        success: <CheckIcon className="size-[18px] text-emerald-400 dark:text-emerald-700" />,
+        error: <CircleAlertIcon className="size-[18px]" />,
       }}
-      style={
-        {
-          "--normal-bg": "var(--popover)",
-          "--normal-text": "var(--popover-foreground)",
-          "--normal-border": "var(--border)",
-          "--border-radius": "var(--radius)",
-        } as React.CSSProperties
-      }
       toastOptions={{
+        unstyled: true,
         classNames: {
-          toast: "cn-toast",
+          // The library makes these as wide as the screen. They let taps through,
+          // because they can cover a button.
+          toast:
+            "pointer-events-none inset-x-0! mx-auto! flex w-fit! max-w-[calc(100%-2.5rem)] items-center gap-2.5 rounded-[1.5rem] px-5 py-3 text-sm font-medium shadow-lg",
+          success: "bg-primary text-primary-foreground",
+          error:
+            "bg-red-50 text-red-800 ring-1 ring-red-200 dark:bg-[#2a1a1a] dark:text-[#f8c4c4] dark:ring-[#4a2626]",
         },
       }}
-      {...props}
     />
   )
 }
-
-export { Toaster }

@@ -2,9 +2,12 @@ import { InviteToken } from "@settle/domain"
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { Effect, Option, Schema } from "effect"
+import { UnlinkIcon } from "lucide-react"
 import { toast } from "sonner"
-import { CenteredPage } from "@/components/CenteredPage"
+import { BackHomeButton, IconCircle, Message, StandalonePage } from "@/components/Page"
 import { SignInButton } from "@/components/SignInButton"
+import { StandaloneErrorPage } from "@/components/StatusPages"
+import { UserAvatar } from "@/components/UserAvatar"
 import { Button } from "@/components/ui/button"
 import { api, invitePreviewQuery, meQuery } from "@/lib/api"
 
@@ -19,24 +22,30 @@ export const Route = createFileRoute("/invite/$token")({
     ])
     return { token }
   },
+  errorComponent: StandaloneErrorPage,
   component: InvitePage,
 })
 
 function InvitePage() {
   const { token } = Route.useLoaderData()
-  return token === null ? <BrokenInvite /> : <Invite token={token} />
+  return (
+    <StandalonePage>{token === null ? <BrokenInvite /> : <Invite token={token} />}</StandalonePage>
+  )
 }
 
 function BrokenInvite() {
   return (
-    <CenteredPage
+    <Message
+      picture={
+        <IconCircle>
+          <UnlinkIcon />
+        </IconCircle>
+      }
       title="This invite no longer works"
-      description="It may have expired, been used, or been cancelled. Ask your friend for a new link."
+      actions={<BackHomeButton>Go to Settle</BackHomeButton>}
     >
-      <Button asChild variant="outline">
-        <Link to="/">Go to Settle</Link>
-      </Button>
-    </CenteredPage>
+      It may have expired, been used, or been cancelled. Ask your friend for a new link.
+    </Message>
   )
 }
 
@@ -55,40 +64,50 @@ function Invite({ token }: { token: InviteToken }) {
 
   if (preview === null) return <BrokenInvite />
   const { inviter } = preview
+  const picture = (
+    <div className="rounded-full border bg-card p-1.5">
+      <UserAvatar person={inviter} size={104} />
+    </div>
+  )
 
   if (me === null) {
     return (
-      <CenteredPage
+      <Message
+        picture={picture}
         title={`${inviter.name} invited you to Settle`}
-        description="Settle keeps track of shared expenses. Sign in to accept."
+        actions={<SignInButton returnTo={`/invite/${token}`} inviteToken={token} />}
       >
-        <SignInButton returnTo={`/invite/${token}`} inviteToken={token} />
-      </CenteredPage>
+        Settle keeps track of shared expenses. Sign in to accept.
+      </Message>
     )
   }
   if (me.id === inviter.id) {
     return (
-      <CenteredPage
+      <Message
+        picture={picture}
         title="This is your own invite"
-        description="Send this link to the friend you want to invite. It works once."
+        actions={<BackHomeButton>Go to Settle</BackHomeButton>}
       >
-        <Button asChild variant="outline">
-          <Link to="/">Go to Settle</Link>
-        </Button>
-      </CenteredPage>
+        Send this link to the friend you want to invite. It works once.
+      </Message>
     )
   }
   return (
-    <CenteredPage
+    <Message
+      picture={picture}
       title={`${inviter.name} wants to be friends`}
-      description="Friends can share expenses with each other."
+      actions={
+        <>
+          <Button size="lg" pending={accept.isPending} onClick={() => accept.mutate()}>
+            {accept.isPending ? "Accepting…" : "Accept"}
+          </Button>
+          <Button asChild variant="ghost">
+            <Link to="/">Not now</Link>
+          </Button>
+        </>
+      }
     >
-      <Button onClick={() => accept.mutate()} disabled={accept.isPending || accept.isSuccess}>
-        Accept
-      </Button>
-      <Button asChild variant="outline">
-        <Link to="/">Not now</Link>
-      </Button>
-    </CenteredPage>
+      Friends can share expenses with each other.
+    </Message>
   )
 }

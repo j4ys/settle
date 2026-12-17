@@ -1,19 +1,13 @@
-import { useQueryClient } from "@tanstack/react-query"
+import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, Link, Outlet, redirect } from "@tanstack/react-router"
-import { LogOutIcon } from "lucide-react"
-import { toast } from "sonner"
+import { LayoutGridIcon, PlusIcon, UsersIcon } from "lucide-react"
+import { Logo } from "@/components/Logo"
+import { OfflineBanner } from "@/components/OfflineBanner"
+import { StandaloneErrorPage } from "@/components/StatusPages"
+import { RequestBadge } from "@/components/TabPage"
 import { UserAvatar } from "@/components/UserAvatar"
 import { Button } from "@/components/ui/button"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import { meQuery, useMe } from "@/lib/api"
-import { authClient } from "@/lib/auth"
+import { friendsQuery, meQuery, useMe } from "@/lib/api"
 
 /** Layout for every page that needs a signed-in user. */
 export const Route = createFileRoute("/_app")({
@@ -23,58 +17,57 @@ export const Route = createFileRoute("/_app")({
       throw redirect({ to: "/login", search: { redirect: location.href } })
     }
   },
+  errorComponent: StandaloneErrorPage,
   component: AppLayout,
 })
 
 function AppLayout() {
   return (
-    <div className="mx-auto flex min-h-svh max-w-2xl flex-col px-4">
-      <header className="flex h-16 items-center justify-between">
-        <Link to="/" className="font-medium">
-          Settle
-        </Link>
-        <AccountMenu />
-      </header>
-      <main className="flex-1 py-4">
+    <div className="flex min-h-svh flex-col">
+      <DesktopHeader />
+      <OfflineBanner />
+      <main className="mx-auto flex w-full max-w-[712px] flex-1 flex-col px-5">
         <Outlet />
       </main>
     </div>
   )
 }
 
-function AccountMenu() {
-  const queryClient = useQueryClient()
+/** On a phone the bottom bar does this job. See `BottomBar`. */
+function DesktopHeader() {
   const me = useMe()
-
-  const signOut = async () => {
-    const { error } = await authClient.signOut()
-    if (error) {
-      toast.error("Could not sign out. Please try again.")
-      return
-    }
-    // A full reload drops everything held in memory about this user.
-    queryClient.clear()
-    window.location.assign("/login")
-  }
+  const { data: friends } = useQuery(friendsQuery)
+  const requests = friends?.incoming.length ?? 0
+  const link =
+    "flex h-10 items-center gap-2 rounded-full px-3.5 text-sm font-medium text-muted-foreground hover:bg-muted data-[status=active]:bg-muted data-[status=active]:text-foreground [&_svg]:size-[18px]"
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="rounded-full" aria-label="Account menu">
-          <UserAvatar name={me.name} image={me.image} />
+    <header className="sticky top-0 z-40 border-b bg-background max-md:hidden">
+      <div className="mx-auto flex h-16 max-w-[1096px] items-center gap-2 px-5">
+        <Link to="/" className="mr-3">
+          <Logo />
+        </Link>
+        <nav aria-label="Main" className="flex gap-1">
+          <Link to="/" className={link} activeOptions={{ exact: true }}>
+            <UsersIcon />
+            Friends
+            {requests > 0 && <RequestBadge count={requests} />}
+          </Link>
+          <Link to="/groups" className={link}>
+            <LayoutGridIcon />
+            Groups
+          </Link>
+        </nav>
+        <Button asChild size="sm" className="ml-auto">
+          <Link to="/expenses/new">
+            <PlusIcon />
+            Add expense
+          </Link>
         </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
-        <DropdownMenuLabel>
-          <div className="truncate text-foreground">{me.name}</div>
-          <div className="truncate font-normal">{me.email}</div>
-        </DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={signOut}>
-          <LogOutIcon />
-          Sign out
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+        <Link to="/account" aria-label="Account" className="ml-3 rounded-full">
+          <UserAvatar person={me} />
+        </Link>
+      </div>
+    </header>
   )
 }

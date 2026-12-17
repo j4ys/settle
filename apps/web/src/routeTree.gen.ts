@@ -12,9 +12,20 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppIndexRouteImport } from './routes/_app.index'
+import { Route as AppAccountRouteImport } from './routes/_app.account'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as AppAddIndexRouteImport } from './routes/_app.add.index'
 import { Route as AppAddCodeRouteImport } from './routes/_app.add.$code'
+import { Route as AppExpensesNewRouteImport } from './routes/_app.expenses.new'
+import { Route as AppGroupsIndexRouteImport } from './routes/_app.groups.index'
+import { Route as AppGroupsNewRouteImport } from './routes/_app.groups.new'
+import { Route as AppPaymentsPaymentIdRouteImport } from './routes/_app.payments.$paymentId'
+import { Route as AppPeopleUserIdRouteImport } from './routes/_app.people.$userId'
+import { Route as AppSettleUserIdRouteImport } from './routes/_app.settle.$userId'
+import { Route as AppExpensesExpenseIdIndexRouteImport } from './routes/_app.expenses.$expenseId.index'
+import { Route as AppExpensesExpenseIdEditRouteImport } from './routes/_app.expenses.$expenseId.edit'
+import { Route as AppGroupsGroupIdIndexRouteImport } from './routes/_app.groups.$groupId.index'
+import { Route as AppGroupsGroupIdMembersRouteImport } from './routes/_app.groups.$groupId.members'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -28,6 +39,11 @@ const LoginRoute = LoginRouteImport.update({
 const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAccountRoute = AppAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
   getParentRoute: () => AppRoute,
 } as any)
 const InviteTokenRoute = InviteTokenRouteImport.update({
@@ -45,43 +61,171 @@ const AppAddCodeRoute = AppAddCodeRouteImport.update({
   path: '/add/$code',
   getParentRoute: () => AppRoute,
 } as any)
+const AppExpensesNewRoute = AppExpensesNewRouteImport.update({
+  id: '/expenses/new',
+  path: '/expenses/new',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppGroupsIndexRoute = AppGroupsIndexRouteImport.update({
+  id: '/groups/',
+  path: '/groups/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppGroupsNewRoute = AppGroupsNewRouteImport.update({
+  id: '/groups/new',
+  path: '/groups/new',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPaymentsPaymentIdRoute = AppPaymentsPaymentIdRouteImport.update({
+  id: '/payments/$paymentId',
+  path: '/payments/$paymentId',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPeopleUserIdRoute = AppPeopleUserIdRouteImport.update({
+  id: '/people/$userId',
+  path: '/people/$userId',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSettleUserIdRoute = AppSettleUserIdRouteImport.update({
+  id: '/settle/$userId',
+  path: '/settle/$userId',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppExpensesExpenseIdIndexRoute =
+  AppExpensesExpenseIdIndexRouteImport.update({
+    id: '/expenses/$expenseId/',
+    path: '/expenses/$expenseId/',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppExpensesExpenseIdEditRoute =
+  AppExpensesExpenseIdEditRouteImport.update({
+    id: '/expenses/$expenseId/edit',
+    path: '/expenses/$expenseId/edit',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppGroupsGroupIdIndexRoute = AppGroupsGroupIdIndexRouteImport.update({
+  id: '/groups/$groupId/',
+  path: '/groups/$groupId/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppGroupsGroupIdMembersRoute = AppGroupsGroupIdMembersRouteImport.update({
+  id: '/groups/$groupId/members',
+  path: '/groups/$groupId/members',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/login': typeof LoginRoute
+  '/account': typeof AppAccountRoute
   '/invite/$token': typeof InviteTokenRoute
   '/add/$code': typeof AppAddCodeRoute
+  '/expenses/new': typeof AppExpensesNewRoute
+  '/groups/new': typeof AppGroupsNewRoute
+  '/payments/$paymentId': typeof AppPaymentsPaymentIdRoute
+  '/people/$userId': typeof AppPeopleUserIdRoute
+  '/settle/$userId': typeof AppSettleUserIdRoute
   '/add/': typeof AppAddIndexRoute
+  '/groups/': typeof AppGroupsIndexRoute
+  '/expenses/$expenseId/edit': typeof AppExpensesExpenseIdEditRoute
+  '/groups/$groupId/members': typeof AppGroupsGroupIdMembersRoute
+  '/expenses/$expenseId/': typeof AppExpensesExpenseIdIndexRoute
+  '/groups/$groupId/': typeof AppGroupsGroupIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
+  '/account': typeof AppAccountRoute
   '/invite/$token': typeof InviteTokenRoute
   '/': typeof AppIndexRoute
   '/add/$code': typeof AppAddCodeRoute
+  '/expenses/new': typeof AppExpensesNewRoute
+  '/groups/new': typeof AppGroupsNewRoute
+  '/payments/$paymentId': typeof AppPaymentsPaymentIdRoute
+  '/people/$userId': typeof AppPeopleUserIdRoute
+  '/settle/$userId': typeof AppSettleUserIdRoute
   '/add': typeof AppAddIndexRoute
+  '/groups': typeof AppGroupsIndexRoute
+  '/expenses/$expenseId/edit': typeof AppExpensesExpenseIdEditRoute
+  '/groups/$groupId/members': typeof AppGroupsGroupIdMembersRoute
+  '/expenses/$expenseId': typeof AppExpensesExpenseIdIndexRoute
+  '/groups/$groupId': typeof AppGroupsGroupIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
+  '/_app/account': typeof AppAccountRoute
   '/invite/$token': typeof InviteTokenRoute
   '/_app/': typeof AppIndexRoute
   '/_app/add/$code': typeof AppAddCodeRoute
+  '/_app/expenses/new': typeof AppExpensesNewRoute
+  '/_app/groups/new': typeof AppGroupsNewRoute
+  '/_app/payments/$paymentId': typeof AppPaymentsPaymentIdRoute
+  '/_app/people/$userId': typeof AppPeopleUserIdRoute
+  '/_app/settle/$userId': typeof AppSettleUserIdRoute
   '/_app/add/': typeof AppAddIndexRoute
+  '/_app/groups/': typeof AppGroupsIndexRoute
+  '/_app/expenses/$expenseId/edit': typeof AppExpensesExpenseIdEditRoute
+  '/_app/groups/$groupId/members': typeof AppGroupsGroupIdMembersRoute
+  '/_app/expenses/$expenseId/': typeof AppExpensesExpenseIdIndexRoute
+  '/_app/groups/$groupId/': typeof AppGroupsGroupIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/login' | '/invite/$token' | '/add/$code' | '/add/'
+  fullPaths:
+    | '/'
+    | '/login'
+    | '/account'
+    | '/invite/$token'
+    | '/add/$code'
+    | '/expenses/new'
+    | '/groups/new'
+    | '/payments/$paymentId'
+    | '/people/$userId'
+    | '/settle/$userId'
+    | '/add/'
+    | '/groups/'
+    | '/expenses/$expenseId/edit'
+    | '/groups/$groupId/members'
+    | '/expenses/$expenseId/'
+    | '/groups/$groupId/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/login' | '/invite/$token' | '/' | '/add/$code' | '/add'
+  to:
+    | '/login'
+    | '/account'
+    | '/invite/$token'
+    | '/'
+    | '/add/$code'
+    | '/expenses/new'
+    | '/groups/new'
+    | '/payments/$paymentId'
+    | '/people/$userId'
+    | '/settle/$userId'
+    | '/add'
+    | '/groups'
+    | '/expenses/$expenseId/edit'
+    | '/groups/$groupId/members'
+    | '/expenses/$expenseId'
+    | '/groups/$groupId'
   id:
     | '__root__'
     | '/_app'
     | '/login'
+    | '/_app/account'
     | '/invite/$token'
     | '/_app/'
     | '/_app/add/$code'
+    | '/_app/expenses/new'
+    | '/_app/groups/new'
+    | '/_app/payments/$paymentId'
+    | '/_app/people/$userId'
+    | '/_app/settle/$userId'
     | '/_app/add/'
+    | '/_app/groups/'
+    | '/_app/expenses/$expenseId/edit'
+    | '/_app/groups/$groupId/members'
+    | '/_app/expenses/$expenseId/'
+    | '/_app/groups/$groupId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -113,6 +257,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/account': {
+      id: '/_app/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof AppAccountRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/invite/$token': {
       id: '/invite/$token'
       path: '/invite/$token'
@@ -134,19 +285,111 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAddCodeRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/expenses/new': {
+      id: '/_app/expenses/new'
+      path: '/expenses/new'
+      fullPath: '/expenses/new'
+      preLoaderRoute: typeof AppExpensesNewRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/groups/': {
+      id: '/_app/groups/'
+      path: '/groups'
+      fullPath: '/groups/'
+      preLoaderRoute: typeof AppGroupsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/groups/new': {
+      id: '/_app/groups/new'
+      path: '/groups/new'
+      fullPath: '/groups/new'
+      preLoaderRoute: typeof AppGroupsNewRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/payments/$paymentId': {
+      id: '/_app/payments/$paymentId'
+      path: '/payments/$paymentId'
+      fullPath: '/payments/$paymentId'
+      preLoaderRoute: typeof AppPaymentsPaymentIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/people/$userId': {
+      id: '/_app/people/$userId'
+      path: '/people/$userId'
+      fullPath: '/people/$userId'
+      preLoaderRoute: typeof AppPeopleUserIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/settle/$userId': {
+      id: '/_app/settle/$userId'
+      path: '/settle/$userId'
+      fullPath: '/settle/$userId'
+      preLoaderRoute: typeof AppSettleUserIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/expenses/$expenseId/': {
+      id: '/_app/expenses/$expenseId/'
+      path: '/expenses/$expenseId'
+      fullPath: '/expenses/$expenseId/'
+      preLoaderRoute: typeof AppExpensesExpenseIdIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/expenses/$expenseId/edit': {
+      id: '/_app/expenses/$expenseId/edit'
+      path: '/expenses/$expenseId/edit'
+      fullPath: '/expenses/$expenseId/edit'
+      preLoaderRoute: typeof AppExpensesExpenseIdEditRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/groups/$groupId/': {
+      id: '/_app/groups/$groupId/'
+      path: '/groups/$groupId'
+      fullPath: '/groups/$groupId/'
+      preLoaderRoute: typeof AppGroupsGroupIdIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/groups/$groupId/members': {
+      id: '/_app/groups/$groupId/members'
+      path: '/groups/$groupId/members'
+      fullPath: '/groups/$groupId/members'
+      preLoaderRoute: typeof AppGroupsGroupIdMembersRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
 interface AppRouteChildren {
+  AppAccountRoute: typeof AppAccountRoute
   AppIndexRoute: typeof AppIndexRoute
   AppAddCodeRoute: typeof AppAddCodeRoute
+  AppExpensesNewRoute: typeof AppExpensesNewRoute
+  AppGroupsNewRoute: typeof AppGroupsNewRoute
+  AppPaymentsPaymentIdRoute: typeof AppPaymentsPaymentIdRoute
+  AppPeopleUserIdRoute: typeof AppPeopleUserIdRoute
+  AppSettleUserIdRoute: typeof AppSettleUserIdRoute
   AppAddIndexRoute: typeof AppAddIndexRoute
+  AppGroupsIndexRoute: typeof AppGroupsIndexRoute
+  AppExpensesExpenseIdEditRoute: typeof AppExpensesExpenseIdEditRoute
+  AppGroupsGroupIdMembersRoute: typeof AppGroupsGroupIdMembersRoute
+  AppExpensesExpenseIdIndexRoute: typeof AppExpensesExpenseIdIndexRoute
+  AppGroupsGroupIdIndexRoute: typeof AppGroupsGroupIdIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppAccountRoute: AppAccountRoute,
   AppIndexRoute: AppIndexRoute,
   AppAddCodeRoute: AppAddCodeRoute,
+  AppExpensesNewRoute: AppExpensesNewRoute,
+  AppGroupsNewRoute: AppGroupsNewRoute,
+  AppPaymentsPaymentIdRoute: AppPaymentsPaymentIdRoute,
+  AppPeopleUserIdRoute: AppPeopleUserIdRoute,
+  AppSettleUserIdRoute: AppSettleUserIdRoute,
   AppAddIndexRoute: AppAddIndexRoute,
+  AppGroupsIndexRoute: AppGroupsIndexRoute,
+  AppExpensesExpenseIdEditRoute: AppExpensesExpenseIdEditRoute,
+  AppGroupsGroupIdMembersRoute: AppGroupsGroupIdMembersRoute,
+  AppExpensesExpenseIdIndexRoute: AppExpensesExpenseIdIndexRoute,
+  AppGroupsGroupIdIndexRoute: AppGroupsGroupIdIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

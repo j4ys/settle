@@ -2,11 +2,12 @@
 
 A self-hosted app for sharing expenses with friends and groups.
 
+You can add friends by invite link, friend code or QR code, split expenses with
+one friend or a group (equally, by percentage or by custom amounts), and record
+payments to settle up. Signing up needs an invite, and the only login is Google.
+
 The [project plan](docs/plan.md) lists the features and the build order. Phases 0
-and 1 are in place: invite-only Google login, and adding friends by invite link,
-friend code or QR code. The server side of Phases 2 to 4 (one-to-one
-expenses, groups and settling up) is also done. Its screens are waiting for the
-mockups.
+to 4 are done. Phase 5, deploying to DigitalOcean, is next.
 
 ## Run it locally
 
