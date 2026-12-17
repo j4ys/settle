@@ -5,7 +5,7 @@ import { Logo } from "@/components/Logo"
 import { Button } from "@/components/ui/button"
 
 /**
- * A page below Friends or Groups. On a phone it has a small centred title with a
+ * A page below Home, Friends or Groups. On a phone it has a small centred title with a
  * back button. On a larger screen the title is large, with a link back above it.
  */
 export function Page({
@@ -148,7 +148,7 @@ export function EmptyState({
   )
 }
 
-export function BackHomeButton({ children = "Go to friends" }: { children?: ReactNode }) {
+export function BackHomeButton({ children = "Go home" }: { children?: ReactNode }) {
   return (
     <Button asChild size="lg">
       <Link to="/">{children}</Link>

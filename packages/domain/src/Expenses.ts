@@ -1,4 +1,5 @@
 import { Schema } from "effect"
+import { Category } from "./Categories.ts"
 import { GroupId, GroupRef } from "./Groups.ts"
 import { Amount, Currency } from "./Money.ts"
 import { CalendarDate } from "./Schemas.ts"
@@ -18,6 +19,9 @@ const details = {
   currency: Currency,
   paidBy: UserId,
   spentOn: CalendarDate,
+  category: Category,
+  /** Someone chose the category. Otherwise it is a guess from the description. */
+  categoryPicked: Schema.Boolean,
 }
 
 /** What someone fills in when adding or editing an expense. */

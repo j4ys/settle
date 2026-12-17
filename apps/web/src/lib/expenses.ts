@@ -45,6 +45,8 @@ export const isSaved = (expense: Expense, input: ExpenseInput): boolean => {
     expense.currency !== input.currency ||
     expense.paidBy !== input.paidBy ||
     expense.spentOn !== input.spentOn ||
+    expense.category !== input.category ||
+    expense.categoryPicked !== input.categoryPicked ||
     expense.splitMethod !== split.method
   ) {
     return false

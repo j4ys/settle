@@ -10,6 +10,9 @@ export const CalendarDate = Schema.String.check(
   }),
 )
 
+/** A calendar month, such as `2026-12`. */
+export const Month = Schema.String.check(Schema.isPattern(/^\d{4}-(0[1-9]|1[0-2])$/))
+
 /**
  * The browser picks the id of anything it creates, which makes a retry safe.
  * This means the id already belongs to something else, or to something deleted.

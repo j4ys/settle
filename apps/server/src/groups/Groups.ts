@@ -29,9 +29,8 @@ const make = Effect.gen(function* () {
       groupId: GroupId
       id: UserId
       name: string
-      image: string | null
     }>`
-      SELECT group_id, users.id, users.name, users.image
+      SELECT group_id, users.id, users.name
       FROM group_members JOIN users ON users.id = user_id
       WHERE left_at IS NULL AND ${sql.in("group_id", groupIds)}
       ORDER BY lower(users.name), users.id`)

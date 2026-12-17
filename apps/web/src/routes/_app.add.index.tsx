@@ -31,7 +31,7 @@ export const Route = createFileRoute("/_app/add/")({
 function AddFriendPage() {
   const { data: invites } = useSuspenseQuery(invitesQuery)
   return (
-    <Page title="Add friend" back={{ label: "Friends", link: { to: "/" } }}>
+    <Page title="Add friend" back={{ label: "Friends", link: { to: "/friends" } }}>
       <div className="grid items-start gap-4 pb-6 md:grid-cols-2">
         <InviteCard invites={invites} />
         {invites.length > 0 && (

@@ -1,4 +1,16 @@
+import type { UserId } from "@settle/domain"
 import type { SqlClient } from "effect/sql"
+
+/** Limits a query on `expenses` to what `me` may see. */
+export const visibleTo = (sql: SqlClient.SqlClient, me: UserId) => sql`(
+  ${me} IN (expenses.user_a, expenses.user_b)
+  OR EXISTS (
+    SELECT 1 FROM group_members
+    WHERE group_members.group_id = expenses.group_id
+      AND group_members.user_id = ${me}
+      AND group_members.left_at IS NULL
+  )
+)`
 
 /** One JSON object in the shape of `Expense`. Use it in a query on `expenses`. */
 export const expenseJson = (sql: SqlClient.SqlClient) => sql`
@@ -9,6 +21,8 @@ export const expenseJson = (sql: SqlClient.SqlClient) => sql`
     'currency', expenses.currency,
     'paidBy', expenses.paid_by,
     'spentOn', expenses.spent_on,
+    'category', expenses.category,
+    'categoryPicked', expenses.category_picked,
     'splitMethod', expenses.split_method,
     'createdBy', expenses.created_by,
     'version', expenses.version,
@@ -29,7 +43,7 @@ export const expenseJson = (sql: SqlClient.SqlClient) => sql`
     ),
     'people', (
       SELECT json_agg(
-        json_build_object('id', users.id, 'name', users.name, 'image', users.image)
+        json_build_object('id', users.id, 'name', users.name)
         ORDER BY lower(users.name), users.id
       )
       FROM users

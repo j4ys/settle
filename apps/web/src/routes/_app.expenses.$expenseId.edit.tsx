@@ -11,7 +11,16 @@ import { ExpenseForm, type Place } from "@/components/ExpenseForm"
 import { Page } from "@/components/Page"
 import { NotFound } from "@/components/StatusPages"
 import { Button } from "@/components/ui/button"
-import { api, expenseQuery, groupQuery, idFrom, meQuery, tagOf, useMe } from "@/lib/api"
+import {
+  api,
+  categoryPicksQuery,
+  expenseQuery,
+  groupQuery,
+  idFrom,
+  meQuery,
+  tagOf,
+  useMe,
+} from "@/lib/api"
 
 export const Route = createFileRoute("/_app/expenses/$expenseId/edit")({
   loader: async ({ context: { queryClient }, params }) => {
@@ -20,6 +29,7 @@ export const Route = createFileRoute("/_app/expenses/$expenseId/edit")({
     const [expense, me] = await Promise.all([
       queryClient.fetchQuery(expenseQuery(expenseId)),
       queryClient.ensureQueryData(meQuery),
+      queryClient.ensureQueryData(categoryPicksQuery),
     ])
     if (expense === null) return null
     if (expense.createdBy !== me?.id || expense.leftGroup.length > 0) {

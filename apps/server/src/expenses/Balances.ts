@@ -1,4 +1,12 @@
-import { Balance, type Currency, Debt, type GroupId, type UserId } from "@settle/domain"
+import {
+  Balance,
+  type Currency,
+  Debt,
+  type GroupId,
+  OpenBalance,
+  Person,
+  type UserId,
+} from "@settle/domain"
 import { Context, Effect, Layer } from "effect"
 import { SqlClient } from "effect/sql"
 
@@ -25,9 +33,9 @@ const make = Effect.gen(function* () {
 
   /** Every debt `me` is part of, seen from my side. */
   const mine = (me: UserId) => sql`(
-    SELECT group_id, debtor AS person, currency, amount FROM debts WHERE creditor = ${me}
+    SELECT group_id, debtor AS person, currency, amount, day FROM debts WHERE creditor = ${me}
     UNION ALL
-    SELECT group_id, creditor AS person, currency, -amount FROM debts WHERE debtor = ${me}
+    SELECT group_id, creditor AS person, currency, -amount, day FROM debts WHERE debtor = ${me}
   ) AS mine`
 
   const byPerson = Effect.fn("Balances.byPerson")(function* (me: UserId) {
@@ -38,6 +46,54 @@ const make = Effect.gen(function* () {
       HAVING sum(amount) <> 0
       ORDER BY currency`)
     return groupBy(rows)
+  })
+
+  /**
+   * The running balance with each person, as `(person, currency, day, balance)`.
+   * Only the end of each day counts.
+   */
+  const daily = (me: UserId) => sql`(
+    SELECT person, currency, day,
+           sum(sum(amount)) OVER (PARTITION BY person, currency ORDER BY day) AS balance
+    FROM ${mine(me)}
+    GROUP BY person, currency, day
+  )`
+
+  const open = Effect.fn("Balances.open")(function* (me: UserId) {
+    const rows = yield* Effect.orDie(sql<{
+      id: UserId
+      name: string
+      currency: Currency
+      amount: bigint
+      since: string
+    }>`
+      WITH daily AS ${daily(me)}
+      SELECT users.id, users.name, latest.currency, latest.balance::bigint AS amount,
+             (
+               SELECT min(day) FROM daily
+               WHERE person = latest.person AND currency = latest.currency
+                 AND day > coalesce((
+                   SELECT max(day) FROM daily
+                   WHERE person = latest.person AND currency = latest.currency
+                     -- Even, or the other way round.
+                     AND sign(balance) <> sign(latest.balance)
+                 ), '-infinity')
+             )::text AS since
+      FROM (
+        SELECT DISTINCT ON (person, currency) * FROM daily ORDER BY person, currency, day DESC
+      ) AS latest
+      JOIN users ON users.id = latest.person
+      WHERE latest.balance <> 0
+      ORDER BY abs(latest.balance) DESC, lower(users.name), users.id`)
+    return rows.map(
+      ({ id, name, currency, amount, since }) =>
+        new OpenBalance({
+          person: new Person({ id, name }),
+          currency,
+          amount: Number(amount),
+          since,
+        }),
+    )
   })
 
   const byGroup = Effect.fn("Balances.byGroup")(function* (me: UserId) {
@@ -89,6 +145,10 @@ const make = Effect.gen(function* () {
   return {
     /** What each person owes me overall. */
     byPerson,
+    /** The same as a list of people, largest first, with how long it has been open. */
+    open,
+    /** A table of running balances to use in other queries. */
+    daily,
     /** What each group as a whole owes me. */
     byGroup,
     /** What one person owes me in each group, and one-to-one under `null`. */

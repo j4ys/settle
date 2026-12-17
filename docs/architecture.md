@@ -72,10 +72,10 @@ SQL and the permission checks.
 - Session cookies are `HttpOnly` and `SameSite=Lax`, and `Secure` in production.
 - Invite tokens are 256-bit random values. Invites store only a SHA-256 hash, so
   a link can be copied only when it is created.
-- Anyone holding a valid invite link can see the inviter's name and picture.
+- Anyone holding a valid invite link can see the inviter's name and id.
 - Friend codes are 8 characters from a 32-character alphabet, about a trillion
   combinations. Lookup is exact, needs a login, and is rate-limited.
-- A lookup returns only name and picture, never email.
+- A lookup returns only the id and name, never email.
 
 ## Deployment
 
@@ -115,6 +115,10 @@ The server refuses to start if one is missing or invalid.
   deciding what each change affects.
 - Whatever you create gets its id in the browser, once per form. Saving again
   after a lost connection then never creates it twice.
+- Profile pictures are monsters drawn from the user id (`lib/monster.ts`). The
+  app never shows or sends the Google photo.
+- Categories are guessed in the browser by `guessCategory` in `packages/domain`.
+  To teach it a word, add it to the list there.
 - "Not found" and "no access" show the same page.
 - The design follows the mockups, and `design-brief.md` for states without one.
   Colours and corner sizes are variables in `index.css`.

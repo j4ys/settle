@@ -13,7 +13,7 @@ import { toast } from "sonner"
 import { ExpenseForm, type Place } from "@/components/ExpenseForm"
 import { EmptyState, Page } from "@/components/Page"
 import { Button } from "@/components/ui/button"
-import { api, friendsQuery, groupsQuery, useMe } from "@/lib/api"
+import { api, categoryPicksQuery, friendsQuery, groupsQuery, useMe } from "@/lib/api"
 import { isSaved } from "@/lib/expenses"
 
 const decode = <S extends Schema.ConstraintDecoder<unknown>>(schema: S, value: unknown) =>
@@ -30,6 +30,7 @@ export const Route = createFileRoute("/_app/expenses/new")({
     Promise.all([
       context.queryClient.ensureQueryData(friendsQuery),
       context.queryClient.ensureQueryData(groupsQuery),
+      context.queryClient.ensureQueryData(categoryPicksQuery),
     ]),
   component: NewExpensePage,
 })
@@ -96,7 +97,7 @@ function NewExpensePage() {
       title="Add expense"
       back={
         start === null
-          ? { label: "Friends", link: { to: "/" } }
+          ? { label: "Home", link: { to: "/" } }
           : { label: start.name, link: pageOf(start.place) }
       }
     >

@@ -35,6 +35,8 @@ const people = Effect.gen(function* () {
     currency: "INR",
     paidBy: ben.me.id,
     spentOn: "2026-12-10",
+    category: "food",
+    categoryPicked: false,
     split: equally(asha, ben),
     ...changes,
   })

@@ -81,6 +81,43 @@ export const groupQuery = (id: GroupId) =>
       ),
   })
 
+export const groupRecapQuery = (id: GroupId) =>
+  queryOptions({
+    queryKey: ["recap", id],
+    queryFn: ({ signal }) =>
+      Effect.runPromise(
+        api.groups.recap({ params: { id } }).pipe(
+          Effect.catchTags({
+            GroupNotFound: () => Effect.succeed(null),
+            NothingToRecap: () => Effect.succeed(null),
+          }),
+        ),
+        { signal },
+      ),
+  })
+
+/** `today` is the date where the user is. */
+export const dashboardQuery = (today: string) =>
+  queryOptions({
+    queryKey: ["dashboard", today],
+    queryFn: ({ signal }) =>
+      Effect.runPromise(api.insights.dashboard({ query: { today } }), { signal }),
+  })
+
+/** Your share of every expense in a month, such as `2026-12`. */
+export const spendingQuery = (month: string) =>
+  queryOptions({
+    queryKey: ["spending", month],
+    queryFn: ({ signal }) =>
+      Effect.runPromise(api.insights.spending({ params: { month } }), { signal }),
+  })
+
+/** The categories you picked before, which the next guess learns from. */
+export const categoryPicksQuery = queryOptions({
+  queryKey: ["categoryPicks"],
+  queryFn: ({ signal }) => Effect.runPromise(api.expenses.categoryPicks(), { signal }),
+})
+
 export const expenseQuery = (id: ExpenseId) =>
   queryOptions({
     queryKey: ["expense", id],

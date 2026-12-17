@@ -68,7 +68,7 @@ function Friend({ detail }: { detail: PersonDetail }) {
     <Page
       title={person.name}
       hideTitle
-      back={{ label: "Friends", link: { to: "/" } }}
+      back={{ label: "Friends", link: { to: "/friends" } }}
       action={isFriend && <FriendMenu detail={detail} />}
     >
       <div className="flex flex-col gap-6 pb-9">
@@ -223,7 +223,7 @@ function FriendMenu({ detail: { person, places } }: { detail: PersonDetail }) {
   const remove = useMutation({
     mutationFn: () => Effect.runPromise(api.friends.remove({ params: { userId: person.id } })),
     onSuccess: async () => {
-      await navigate({ to: "/" })
+      await navigate({ to: "/friends" })
       toast.success(`${firstName(person.name)} was removed`)
     },
   })

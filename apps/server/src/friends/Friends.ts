@@ -32,8 +32,8 @@ const RequestRow = Schema.Struct({
   ...Person.fields,
 })
 
-const toFriendRequest = ({ requestId, id, name, image }: typeof RequestRow.Type) =>
-  new FriendRequest({ id: requestId, person: new Person({ id, name, image }) })
+const toFriendRequest = ({ requestId, id, name }: typeof RequestRow.Type) =>
+  new FriendRequest({ id: requestId, person: new Person({ id, name }) })
 
 const make = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient
@@ -55,7 +55,7 @@ const make = Effect.gen(function* () {
     Request: UserId,
     Result: FriendRow,
     execute: (me) => sql`
-      SELECT users.id, users.name, users.image,
+      SELECT users.id, users.name,
              ${hasExpensesWith(me, sql`users.id`)} AS has_expenses
       FROM friendships
       JOIN users ON users.id = CASE WHEN user_a = ${me} THEN user_b ELSE user_a END
@@ -76,7 +76,7 @@ const make = Effect.gen(function* () {
     Result: RequestRow,
     execute: (me) => sql`
       SELECT friend_requests.id AS request_id, from_user, to_user,
-             users.id, users.name, users.image
+             users.id, users.name
       FROM friend_requests
       JOIN users ON users.id = CASE WHEN from_user = ${me} THEN to_user ELSE from_user END
       WHERE from_user = ${me} OR to_user = ${me}
@@ -86,13 +86,13 @@ const make = Effect.gen(function* () {
   const personByCode = SqlSchema.findOneOption({
     Request: FriendCode,
     Result: Person,
-    execute: (code) => sql`SELECT id, name, image FROM users WHERE friend_code = ${code}`,
+    execute: (code) => sql`SELECT id, name FROM users WHERE friend_code = ${code}`,
   })
 
   const personById = SqlSchema.findAll({
     Request: UserId,
     Result: Person,
-    execute: (id) => sql`SELECT id, name, image FROM users WHERE id = ${id}`,
+    execute: (id) => sql`SELECT id, name FROM users WHERE id = ${id}`,
   })
 
   const findByCode = Effect.fnUntraced(function* (code: FriendCode) {

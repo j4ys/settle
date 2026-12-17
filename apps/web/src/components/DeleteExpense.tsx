@@ -18,7 +18,7 @@ export const placeOfExpense = (expense: Expense, me: string) => {
   }
   const friend = expense.people.find((person) => person.id !== me)
   return friend === undefined
-    ? ({ label: "Friends", link: { to: "/" } } as const)
+    ? ({ label: "Friends", link: { to: "/friends" } } as const)
     : ({
         label: friend.name,
         link: { to: "/people/$userId", params: { userId: friend.id } },

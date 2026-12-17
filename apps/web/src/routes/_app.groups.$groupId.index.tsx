@@ -1,7 +1,14 @@
 import { type Debt, type GroupDetail, GroupId, type Person } from "@settle/domain"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
-import { ArrowRightIcon, CheckIcon, PlusIcon, ReceiptIcon, UsersIcon } from "lucide-react"
+import {
+  ArrowRightIcon,
+  CheckIcon,
+  PlusIcon,
+  ReceiptIcon,
+  SparklesIcon,
+  UsersIcon,
+} from "lucide-react"
 import { useState } from "react"
 import { BalanceLines, SettledUp } from "@/components/Balance"
 import { Card, ListSection } from "@/components/Card"
@@ -231,13 +238,21 @@ function Balances({ group }: { group: GroupDetail }) {
         </ListSection>
       )}
       {group.totals.length > 0 && (
-        <Card className="flex items-start justify-between gap-4 p-[18px]">
-          <span className="text-sm text-muted-foreground">Total spent</span>
-          <span className="flex flex-col text-right text-[15px] font-semibold tabular-nums">
-            {group.totals.map(({ currency, amount }) => (
-              <span key={currency}>{formatMoney(amount, currency)}</span>
-            ))}
-          </span>
+        <Card className="flex flex-col gap-4 p-[18px]">
+          <div className="flex items-start justify-between gap-4">
+            <span className="text-sm text-muted-foreground">Total spent</span>
+            <span className="flex flex-col text-right text-[15px] font-semibold tabular-nums">
+              {group.totals.map(({ currency, amount }) => (
+                <span key={currency}>{formatMoney(amount, currency)}</span>
+              ))}
+            </span>
+          </div>
+          <Button asChild variant="outline" size="sm">
+            <Link to="/groups/$groupId/recap" params={{ groupId: group.id }}>
+              <SparklesIcon />
+              See the recap
+            </Link>
+          </Button>
         </Card>
       )}
     </div>

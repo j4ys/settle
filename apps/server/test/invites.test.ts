@@ -83,7 +83,7 @@ layer(TestApp.layer)("Invites", (it) => {
       // Before signing in, the link shows who sent it and nothing more.
       const anyone = yield* app.client()
       const { inviter } = yield* anyone.invitePreview.get({ payload: { token } })
-      assert.deepStrictEqual({ ...inviter }, { id: asha.me.id, name: "Asha", image: null })
+      assert.deepStrictEqual({ ...inviter }, { id: asha.me.id, name: "Asha" })
 
       const { cookie } = yield* app.signIn(newAccount("Ben"), token)
       const ben = yield* app.client(cookie)

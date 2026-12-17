@@ -1,5 +1,6 @@
 import { Context, Schema } from "effect"
 import { HttpApi, HttpApiEndpoint, HttpApiGroup, HttpApiMiddleware } from "effect/http-api"
+import { CategoryPick } from "./Categories.ts"
 import {
   Expense,
   ExpenseChanged,
@@ -34,6 +35,7 @@ import {
   MemberLeft,
 } from "./Groups.ts"
 import { HistoryEntryId, HistoryPage } from "./History.ts"
+import { Dashboard, GroupRecap, NothingToRecap, SpendingItem } from "./Insights.ts"
 import {
   CreatedInvite,
   Invite,
@@ -42,7 +44,7 @@ import {
   InvitePreview,
   InviteToken,
 } from "./Invites.ts"
-import { IdTaken } from "./Schemas.ts"
+import { CalendarDate, IdTaken, Month } from "./Schemas.ts"
 import {
   MoreThanOwed,
   Settlement,
@@ -154,6 +156,11 @@ export class GroupsApi extends HttpApiGroup.make("groups")
       success: HistoryPage,
       error: GroupNotFound,
     }),
+    HttpApiEndpoint.get("recap", "/groups/:id/recap", {
+      params: { id: GroupId },
+      success: GroupRecap,
+      error: [GroupNotFound, NothingToRecap],
+    }),
     HttpApiEndpoint.post("addMembers", "/groups/:id/members", {
       params: { id: GroupId },
       payload: Schema.Struct({ members: Schema.NonEmptyArray(UserId) }),
@@ -199,6 +206,10 @@ export class ExpensesApi extends HttpApiGroup.make("expenses")
       params: { id: ExpenseId },
       error: [ExpenseNotFound, NotExpenseCreator, NotFriends, MemberLeft],
     }),
+    /** What you picked yourself so far, newest first. Used to guess the next one. */
+    HttpApiEndpoint.get("categoryPicks", "/category-picks", {
+      success: Schema.Array(CategoryPick),
+    }),
   )
   .middleware(Authentication) {}
 
@@ -218,6 +229,21 @@ export class SettlementsApi extends HttpApiGroup.make("settlements")
     HttpApiEndpoint.delete("undo", "/settlements/:id", {
       params: { id: SettlementId },
       error: [SettlementNotFound, NotFriends, MemberLeft],
+    }),
+  )
+  .middleware(Authentication) {}
+
+export class InsightsApi extends HttpApiGroup.make("insights")
+  .add(
+    HttpApiEndpoint.get("dashboard", "/dashboard", {
+      /** The date where the user is, which decides what "this month" means. */
+      query: { today: CalendarDate },
+      success: Dashboard,
+    }),
+    /** Every expense you had a share in that month, newest first. */
+    HttpApiEndpoint.get("spending", "/spending/:month", {
+      params: { month: Month },
+      success: Schema.Array(SpendingItem),
     }),
   )
   .middleware(Authentication) {}
@@ -254,6 +280,7 @@ export class SettleApi extends HttpApi.make("settle")
   .add(GroupsApi)
   .add(ExpensesApi)
   .add(SettlementsApi)
+  .add(InsightsApi)
   .add(InvitesApi)
   .add(InvitePreviewApi)
   .prefix("/api") {}

@@ -75,7 +75,7 @@ function Found({ code }: { code: FriendCode }) {
   const send = useMutation({
     mutationFn: () => Effect.runPromise(api.friends.sendRequest({ payload: { friendCode: code } })),
     onSuccess: async ({ outcome }) => {
-      await navigate({ to: "/" })
+      await navigate({ to: "/friends" })
       toast.success(outcome === "friends" ? "You are now friends" : "Request sent")
     },
   })

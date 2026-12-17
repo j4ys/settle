@@ -9,6 +9,7 @@ import { NotFound } from "@/components/StatusPages"
 import { UserAvatar } from "@/components/UserAvatar"
 import { Button } from "@/components/ui/button"
 import { expenseQuery, idFrom, useMe } from "@/lib/api"
+import { categories } from "@/lib/categories"
 import { formatDate } from "@/lib/dates"
 import { impactOn } from "@/lib/expenses"
 import { formatMoney } from "@/lib/money"
@@ -73,7 +74,9 @@ function ExpenseDetail({ expense }: { expense: Expense }) {
           <p className="text-sm text-muted-foreground">
             {nameOf(expense.paidBy)} paid · {formatDate(expense.spentOn)}
           </p>
-          <p className="text-sm text-muted-foreground">{group?.name ?? "One-to-one"}</p>
+          <p className="text-sm text-muted-foreground">
+            {group?.name ?? "One-to-one"} · {categories[expense.category].label}
+          </p>
         </Card>
 
         <ImpactPanel expense={expense} />

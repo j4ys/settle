@@ -1,17 +1,21 @@
 import {
+  Category,
   Currency,
   type Expense,
   ExpenseId,
   type ExpenseInput,
   type ExpensePlace,
+  guessCategory,
   type Person,
   type UserId,
 } from "@settle/domain"
+import { useSuspenseQuery } from "@tanstack/react-query"
 import { useBlocker } from "@tanstack/react-router"
 import { Option, Schema } from "effect"
 import { ChevronDownIcon, UsersIcon } from "lucide-react"
 import { type FormEvent, type ReactNode, useRef, useState } from "react"
 import { Card } from "@/components/Card"
+import { CategoryIcon } from "@/components/CategoryIcon"
 import { ConfirmDialog } from "@/components/ConfirmDialog"
 import { ChoiceRow, DateRow, Problem } from "@/components/Field"
 import { PageFooter } from "@/components/Page"
@@ -21,7 +25,8 @@ import { UserAvatar } from "@/components/UserAvatar"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { useMe } from "@/lib/api"
+import { categoryPicksQuery, useMe } from "@/lib/api"
+import { categories } from "@/lib/categories"
 import { today } from "@/lib/dates"
 import { getLastCurrency, impactOn, setLastCurrency } from "@/lib/expenses"
 import { formatAmountText, formatMoney, nameOfCurrency, parseAmount, symbolOf } from "@/lib/money"
@@ -40,7 +45,7 @@ export interface Place {
 const startCurrency = (): Currency =>
   Option.getOrElse(Schema.decodeUnknownOption(Currency)(getLastCurrency()), () => "INR" as const)
 
-type OpenSheet = "place" | "paidBy" | "currency" | "split"
+type OpenSheet = "place" | "category" | "paidBy" | "currency" | "split"
 
 export function ExpenseForm({
   places,
@@ -69,6 +74,7 @@ export function ExpenseForm({
   children?: ReactNode
 }) {
   const me = useMe()
+  const { data: picks } = useSuspenseQuery(categoryPicksQuery)
   const amountRef = useRef<HTMLInputElement>(null)
   const descriptionRef = useRef<HTMLInputElement>(null)
   // Created once, so saving again after a lost connection adds nothing twice.
@@ -79,6 +85,9 @@ export function ExpenseForm({
     expense === undefined ? "" : formatAmountText(expense.amount, expense.currency),
   )
   const [description, setDescription] = useState(expense?.description ?? "")
+  const [pickedCategory, setPickedCategory] = useState<Category | null>(
+    expense?.categoryPicked ? expense.category : null,
+  )
   const [paidBy, setPaidBy] = useState<UserId>(expense?.paidBy ?? me.id)
   const [spentOn, setSpentOn] = useState(() => expense?.spentOn ?? today())
   const [split, setSplit] = useState<SplitDraft>(() =>
@@ -94,6 +103,12 @@ export function ExpenseForm({
   const [changed, setChanged] = useState(false)
 
   const people = place?.people ?? []
+  const category =
+    pickedCategory ??
+    // Opening an expense to change something else keeps its category.
+    (expense !== undefined && description.trim() === expense.description
+      ? expense.category
+      : guessCategory(description, picks))
   const amount = parseAmount(amountText, currency) ?? 0
   const result = resolveSplit(split, {
     id,
@@ -152,6 +167,8 @@ export function ExpenseForm({
         currency,
         paidBy,
         spentOn,
+        category,
+        categoryPicked: pickedCategory !== null,
         split: result.split,
       },
     })
@@ -235,6 +252,10 @@ export function ExpenseForm({
 
         <Card>
           <ul className="divide-y px-4">
+            <ChoiceRow label="Category" onClick={() => setSheet("category")}>
+              <CategoryIcon category={category} size="small" />
+              <span className="truncate">{categories[category].label}</span>
+            </ChoiceRow>
             {place !== null && (
               <ChoiceRow label="Paid by" onClick={() => setSheet("paidBy")}>
                 {payer && <UserAvatar person={payer} size={28} />}
@@ -288,6 +309,22 @@ export function ExpenseForm({
         places={places}
         selected={place}
         onSelect={edit(choosePlace)}
+      />
+      <PickerSheet
+        open={sheet === "category"}
+        onOpenChange={() => setSheet(null)}
+        title="Category"
+        sections={[
+          {
+            options: Category.literals.map((option) => ({
+              key: option,
+              label: categories[option].label,
+              picture: <CategoryIcon category={option} />,
+              selected: option === category,
+              onSelect: () => edit(setPickedCategory)(option),
+            })),
+          },
+        ]}
       />
       <PickerSheet
         open={sheet === "paidBy"}

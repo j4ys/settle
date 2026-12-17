@@ -13,6 +13,8 @@ export const formatDate = format({ day: "numeric", month: "short", year: "numeri
 export const formatDay = format({ day: "numeric", month: "short" })
 /** `December 2026` */
 export const formatMonth = format({ month: "long", year: "numeric" })
+/** `December` */
+export const formatMonthName = format({ month: "long" })
 /** `Dec` */
 export const formatShortMonth = format({ month: "short" })
 
@@ -23,3 +25,11 @@ export const today = (now = new Date()): string =>
     String(now.getMonth() + 1).padStart(2, "0"),
     String(now.getDate()).padStart(2, "0"),
   ].join("-")
+
+/** The month of `today` and the ones before it, oldest first, as `YYYY-MM`. */
+export const monthsUntil = (today: string, count: number): ReadonlyArray<string> => {
+  const [year = 0, month = 1] = today.split("-").map(Number)
+  return Array.from({ length: count }, (_, index) =>
+    new Date(Date.UTC(year, month - count + index, 1)).toISOString().slice(0, 7),
+  )
+}

@@ -167,7 +167,7 @@ layer(TestApp.layer)("Friends", (it) => {
       assert.strictEqual((yield* asha.api.me.get()).friendCode, friendCode)
       assert.strictEqual((yield* Effect.flip(request(ben, asha)))._tag, "PersonNotFound")
       const found = yield* ben.api.friends.lookup({ params: { friendCode } })
-      assert.deepStrictEqual({ ...found.person }, { id: asha.me.id, name: "Asha", image: null })
+      assert.deepStrictEqual({ ...found.person }, { id: asha.me.id, name: "Asha" })
     }),
   )
 })

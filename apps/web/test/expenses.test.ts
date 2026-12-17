@@ -13,6 +13,8 @@ const input: ExpenseInput = {
   currency: "INR",
   paidBy: me,
   spentOn: "2026-12-05",
+  category: "travel",
+  categoryPicked: false,
   split: { method: "equal", people: [me, ben] },
 }
 const saved = new Expense({
@@ -22,6 +24,8 @@ const saved = new Expense({
   currency: input.currency,
   paidBy: input.paidBy,
   spentOn: input.spentOn,
+  category: input.category,
+  categoryPicked: input.categoryPicked,
   group: null,
   splitMethod: "equal",
   shares: Result.getOrThrow(splitExpense({ id, amount: input.amount, split: input.split })),
@@ -72,6 +76,8 @@ describe("isSaved", () => {
     ["currency", { currency: "EUR" }],
     ["payer", { paidBy: ben }],
     ["date", { spentOn: "2026-12-06" }],
+    ["category", { category: "food" }],
+    ["way the category was chosen", { categoryPicked: true }],
     ["people", { split: { method: "equal", people: [me] } }],
     [
       "method",

@@ -17,7 +17,7 @@ Ids are UUIDs. Tables also have the usual timestamps.
 
 | Table | Main columns |
 |---|---|
-| `users` | `name`, `email`, `image`, `friend_code` (unique) |
+| `users` | `name`, `email`, `friend_code` (unique), `image` (filled in by Better Auth, not used) |
 | `sessions`, `accounts`, `verifications` | Defined by Better Auth |
 
 ### Phase 1: friends
@@ -36,9 +36,9 @@ If two people send each other requests, the second request accepts the first.
 |---|---|---|
 | `groups` | `name`, `created_by` | |
 | `group_members` | `group_id`, `user_id`, `left_at` | Kept after leaving, so history still shows names. |
-| `expenses` | `group_id`, or `user_a` and `user_b` (the two friends), `description`, `amount`, `currency`, `paid_by`, `split_method`, `spent_on`, `created_by`, `version`, `deleted_at` | An expense belongs to either a group or two friends, and that never changes. |
+| `expenses` | `group_id`, or `user_a` and `user_b` (the two friends), `description`, `amount`, `currency`, `paid_by`, `split_method`, `spent_on`, `category`, `category_picked`, `created_by`, `version`, `deleted_at` | An expense belongs to either a group or two friends, and that never changes. |
 | `expense_shares` | `expense_id`, `user_id`, `amount`, `basis_points` | One row per included person. `basis_points` is hundredths of a percent, for percentage splits only. |
-| `debts` (view) | `group_id`, `debtor`, `creditor`, `currency`, `amount` | Who owes whom because of each expense or payment. Every balance is a sum over it. |
+| `debts` (view) | `group_id`, `debtor`, `creditor`, `currency`, `amount`, `day` | Who owes whom because of each expense or payment, and since which day. Every balance is a sum over it. |
 
 - Excluding someone means they have no share row. There is no "excluded" flag.
 - Shares must add up to the expense amount. The split function guarantees it, and
@@ -46,6 +46,8 @@ If two people send each other requests, the second request accepts the first.
 - Once someone leaves a group, expenses they paid for or have a share in cannot be
   changed, and payments with them in that group cannot be undone. Otherwise they
   could owe money in a group they can no longer see.
+- `category` is one of nine fixed names. `category_picked` is true when a person
+  chose it and false when the app guessed it. The app never replaces a choice.
 - `version` stops two people from silently overwriting each other's edits.
 - The browser creates the ids of expenses, groups and payments, so a retried
   request cannot add anything twice.
@@ -90,6 +92,20 @@ Between two people, for each currency and each context (a group, or one-to-one):
 
 Your balance with a friend is the sum over all contexts. Your balance in a group
 is the sum over its members.
+
+## The Home page
+
+Nothing on it is stored either. It is worked out from the same tables on each visit.
+
+- **Your spending** is your own shares, by the month in `spent_on`. It includes
+  groups you have left.
+- **A balance is open since** the first day from which the same person has owed
+  the other. A partial payment does not restart it.
+- **Biggest spender** is whoever paid for the most this month, in the currency
+  you use most. It needs at least three expenses.
+- **Fastest to settle** is who paid soonest after they started to owe, among
+  payments between you and someone else.
+- **Awards** show last month until this month has any.
 
 ## Settling across groups
 

@@ -23,7 +23,7 @@ export function NotFoundMessage() {
         </IconCircle>
       }
       title="Page not found"
-      actions={<BackHomeButton>Go home</BackHomeButton>}
+      actions={<BackHomeButton />}
     >
       It may have been deleted, or you may not have access to it.
     </Message>

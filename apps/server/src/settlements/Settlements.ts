@@ -30,8 +30,8 @@ const make = Effect.gen(function* () {
     execute: ({ me, id }) => sql`
       SELECT json_build_object(
         'id', settlements.id,
-        'from', json_build_object('id', payer.id, 'name', payer.name, 'image', payer.image),
-        'to', json_build_object('id', payee.id, 'name', payee.name, 'image', payee.image),
+        'from', json_build_object('id', payer.id, 'name', payer.name),
+        'to', json_build_object('id', payee.id, 'name', payee.name),
         'currency', currency,
         'amount', settlements.amount,
         'paidOn', paid_on,

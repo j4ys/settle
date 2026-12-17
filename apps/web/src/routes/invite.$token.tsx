@@ -57,7 +57,7 @@ function Invite({ token }: { token: InviteToken }) {
   const accept = useMutation({
     mutationFn: () => Effect.runPromise(api.invites.accept({ payload: { token } })),
     onSuccess: async () => {
-      await navigate({ to: "/" })
+      await navigate({ to: "/friends" })
       toast.success("You are now friends")
     },
   })

@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, Link, Outlet, redirect } from "@tanstack/react-router"
-import { LayoutGridIcon, PlusIcon, UsersIcon } from "lucide-react"
+import { HouseIcon, LayoutGridIcon, PlusIcon, UsersIcon } from "lucide-react"
 import { Logo } from "@/components/Logo"
 import { OfflineBanner } from "@/components/OfflineBanner"
 import { StandaloneErrorPage } from "@/components/StatusPages"
@@ -48,7 +48,11 @@ function DesktopHeader() {
           <Logo />
         </Link>
         <nav aria-label="Main" className="flex gap-1">
-          <Link to="/" className={link} activeOptions={{ exact: true }}>
+          <Link to="/" className={link} activeOptions={{ exact: true, includeSearch: false }}>
+            <HouseIcon />
+            Home
+          </Link>
+          <Link to="/friends" className={link}>
             <UsersIcon />
             Friends
             {requests > 0 && <RequestBadge count={requests} />}

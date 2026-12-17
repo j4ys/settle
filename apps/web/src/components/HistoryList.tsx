@@ -83,14 +83,7 @@ function ExpenseRow({ expense }: { expense: Expense }) {
         params={{ expenseId: expense.id }}
         className={`${rowClasses} hover:bg-muted`}
       >
-        <span className="flex size-11 shrink-0 flex-col items-center justify-center rounded-xl bg-muted leading-none">
-          <span className="text-[10px] font-medium text-muted-foreground uppercase">
-            {formatShortMonth(expense.spentOn)}
-          </span>
-          <span className="mt-1 text-[15px] font-semibold tabular-nums">
-            {Number(expense.spentOn.slice(8))}
-          </span>
-        </span>
+        <DateTile date={expense.spentOn} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[15px] font-medium">{expense.description}</span>
           <span className="block text-[13px] text-muted-foreground tabular-nums">
@@ -104,7 +97,19 @@ function ExpenseRow({ expense }: { expense: Expense }) {
   )
 }
 
-function ImpactText({ expense }: { expense: Expense }) {
+export function DateTile({ date }: { date: string }) {
+  return (
+    <span className="flex size-11 shrink-0 flex-col items-center justify-center rounded-xl bg-muted leading-none">
+      <span className="text-[10px] font-medium text-muted-foreground uppercase">
+        {formatShortMonth(date)}
+      </span>
+      <span className="mt-1 text-[15px] font-semibold tabular-nums">{Number(date.slice(8))}</span>
+    </span>
+  )
+}
+
+/** What an expense means for you, at the end of its row. */
+export function ImpactText({ expense }: { expense: Expense }) {
   const me = useMe()
   const impact = impactOn(me.id, expense)
   if (impact.type === "notInvolved" || impact.type === "ownCost") {

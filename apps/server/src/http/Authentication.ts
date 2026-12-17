@@ -20,10 +20,8 @@ export const AuthenticationLayer = Layer.effect(
         if (session === null) {
           return yield* new Unauthorized()
         }
-        const { id, name, email, image, friendCode } = session.user
-        const me = yield* Effect.orDie(
-          decodeMe({ id, name, email, image: image ?? null, friendCode }),
-        )
+        const { id, name, email, friendCode } = session.user
+        const me = yield* Effect.orDie(decodeMe({ id, name, email, friendCode }))
         return yield* Effect.provideService(httpEffect, CurrentUser, me)
       }),
     )

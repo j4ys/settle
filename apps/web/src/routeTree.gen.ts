@@ -13,6 +13,8 @@ import { Route as AppRouteImport } from './routes/_app'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppIndexRouteImport } from './routes/_app.index'
 import { Route as AppAccountRouteImport } from './routes/_app.account'
+import { Route as AppFriendsRouteImport } from './routes/_app.friends'
+import { Route as AppSpendingRouteImport } from './routes/_app.spending'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as AppAddIndexRouteImport } from './routes/_app.add.index'
 import { Route as AppAddCodeRouteImport } from './routes/_app.add.$code'
@@ -26,6 +28,7 @@ import { Route as AppExpensesExpenseIdIndexRouteImport } from './routes/_app.exp
 import { Route as AppExpensesExpenseIdEditRouteImport } from './routes/_app.expenses.$expenseId.edit'
 import { Route as AppGroupsGroupIdIndexRouteImport } from './routes/_app.groups.$groupId.index'
 import { Route as AppGroupsGroupIdMembersRouteImport } from './routes/_app.groups.$groupId.members'
+import { Route as AppGroupsGroupIdRecapRouteImport } from './routes/_app.groups.$groupId.recap'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -44,6 +47,16 @@ const AppIndexRoute = AppIndexRouteImport.update({
 const AppAccountRoute = AppAccountRouteImport.update({
   id: '/account',
   path: '/account',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppFriendsRoute = AppFriendsRouteImport.update({
+  id: '/friends',
+  path: '/friends',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSpendingRoute = AppSpendingRouteImport.update({
+  id: '/spending',
+  path: '/spending',
   getParentRoute: () => AppRoute,
 } as any)
 const InviteTokenRoute = InviteTokenRouteImport.update({
@@ -113,11 +126,18 @@ const AppGroupsGroupIdMembersRoute = AppGroupsGroupIdMembersRouteImport.update({
   path: '/groups/$groupId/members',
   getParentRoute: () => AppRoute,
 } as any)
+const AppGroupsGroupIdRecapRoute = AppGroupsGroupIdRecapRouteImport.update({
+  id: '/groups/$groupId/recap',
+  path: '/groups/$groupId/recap',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/login': typeof LoginRoute
   '/account': typeof AppAccountRoute
+  '/friends': typeof AppFriendsRoute
+  '/spending': typeof AppSpendingRoute
   '/invite/$token': typeof InviteTokenRoute
   '/add/$code': typeof AppAddCodeRoute
   '/expenses/new': typeof AppExpensesNewRoute
@@ -129,12 +149,15 @@ export interface FileRoutesByFullPath {
   '/groups/': typeof AppGroupsIndexRoute
   '/expenses/$expenseId/edit': typeof AppExpensesExpenseIdEditRoute
   '/groups/$groupId/members': typeof AppGroupsGroupIdMembersRoute
+  '/groups/$groupId/recap': typeof AppGroupsGroupIdRecapRoute
   '/expenses/$expenseId/': typeof AppExpensesExpenseIdIndexRoute
   '/groups/$groupId/': typeof AppGroupsGroupIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/account': typeof AppAccountRoute
+  '/friends': typeof AppFriendsRoute
+  '/spending': typeof AppSpendingRoute
   '/invite/$token': typeof InviteTokenRoute
   '/': typeof AppIndexRoute
   '/add/$code': typeof AppAddCodeRoute
@@ -147,6 +170,7 @@ export interface FileRoutesByTo {
   '/groups': typeof AppGroupsIndexRoute
   '/expenses/$expenseId/edit': typeof AppExpensesExpenseIdEditRoute
   '/groups/$groupId/members': typeof AppGroupsGroupIdMembersRoute
+  '/groups/$groupId/recap': typeof AppGroupsGroupIdRecapRoute
   '/expenses/$expenseId': typeof AppExpensesExpenseIdIndexRoute
   '/groups/$groupId': typeof AppGroupsGroupIdIndexRoute
 }
@@ -155,6 +179,8 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
   '/_app/account': typeof AppAccountRoute
+  '/_app/friends': typeof AppFriendsRoute
+  '/_app/spending': typeof AppSpendingRoute
   '/invite/$token': typeof InviteTokenRoute
   '/_app/': typeof AppIndexRoute
   '/_app/add/$code': typeof AppAddCodeRoute
@@ -167,6 +193,7 @@ export interface FileRoutesById {
   '/_app/groups/': typeof AppGroupsIndexRoute
   '/_app/expenses/$expenseId/edit': typeof AppExpensesExpenseIdEditRoute
   '/_app/groups/$groupId/members': typeof AppGroupsGroupIdMembersRoute
+  '/_app/groups/$groupId/recap': typeof AppGroupsGroupIdRecapRoute
   '/_app/expenses/$expenseId/': typeof AppExpensesExpenseIdIndexRoute
   '/_app/groups/$groupId/': typeof AppGroupsGroupIdIndexRoute
 }
@@ -176,6 +203,8 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/account'
+    | '/friends'
+    | '/spending'
     | '/invite/$token'
     | '/add/$code'
     | '/expenses/new'
@@ -187,12 +216,15 @@ export interface FileRouteTypes {
     | '/groups/'
     | '/expenses/$expenseId/edit'
     | '/groups/$groupId/members'
+    | '/groups/$groupId/recap'
     | '/expenses/$expenseId/'
     | '/groups/$groupId/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
     | '/account'
+    | '/friends'
+    | '/spending'
     | '/invite/$token'
     | '/'
     | '/add/$code'
@@ -205,6 +237,7 @@ export interface FileRouteTypes {
     | '/groups'
     | '/expenses/$expenseId/edit'
     | '/groups/$groupId/members'
+    | '/groups/$groupId/recap'
     | '/expenses/$expenseId'
     | '/groups/$groupId'
   id:
@@ -212,6 +245,8 @@ export interface FileRouteTypes {
     | '/_app'
     | '/login'
     | '/_app/account'
+    | '/_app/friends'
+    | '/_app/spending'
     | '/invite/$token'
     | '/_app/'
     | '/_app/add/$code'
@@ -224,6 +259,7 @@ export interface FileRouteTypes {
     | '/_app/groups/'
     | '/_app/expenses/$expenseId/edit'
     | '/_app/groups/$groupId/members'
+    | '/_app/groups/$groupId/recap'
     | '/_app/expenses/$expenseId/'
     | '/_app/groups/$groupId/'
   fileRoutesById: FileRoutesById
@@ -262,6 +298,20 @@ declare module '@tanstack/react-router' {
       path: '/account'
       fullPath: '/account'
       preLoaderRoute: typeof AppAccountRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/friends': {
+      id: '/_app/friends'
+      path: '/friends'
+      fullPath: '/friends'
+      preLoaderRoute: typeof AppFriendsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/spending': {
+      id: '/_app/spending'
+      path: '/spending'
+      fullPath: '/spending'
+      preLoaderRoute: typeof AppSpendingRouteImport
       parentRoute: typeof AppRoute
     }
     '/invite/$token': {
@@ -355,11 +405,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppGroupsGroupIdMembersRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/groups/$groupId/recap': {
+      id: '/_app/groups/$groupId/recap'
+      path: '/groups/$groupId/recap'
+      fullPath: '/groups/$groupId/recap'
+      preLoaderRoute: typeof AppGroupsGroupIdRecapRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
 interface AppRouteChildren {
   AppAccountRoute: typeof AppAccountRoute
+  AppFriendsRoute: typeof AppFriendsRoute
+  AppSpendingRoute: typeof AppSpendingRoute
   AppIndexRoute: typeof AppIndexRoute
   AppAddCodeRoute: typeof AppAddCodeRoute
   AppExpensesNewRoute: typeof AppExpensesNewRoute
@@ -371,12 +430,15 @@ interface AppRouteChildren {
   AppGroupsIndexRoute: typeof AppGroupsIndexRoute
   AppExpensesExpenseIdEditRoute: typeof AppExpensesExpenseIdEditRoute
   AppGroupsGroupIdMembersRoute: typeof AppGroupsGroupIdMembersRoute
+  AppGroupsGroupIdRecapRoute: typeof AppGroupsGroupIdRecapRoute
   AppExpensesExpenseIdIndexRoute: typeof AppExpensesExpenseIdIndexRoute
   AppGroupsGroupIdIndexRoute: typeof AppGroupsGroupIdIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppAccountRoute: AppAccountRoute,
+  AppFriendsRoute: AppFriendsRoute,
+  AppSpendingRoute: AppSpendingRoute,
   AppIndexRoute: AppIndexRoute,
   AppAddCodeRoute: AppAddCodeRoute,
   AppExpensesNewRoute: AppExpensesNewRoute,
@@ -388,6 +450,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppGroupsIndexRoute: AppGroupsIndexRoute,
   AppExpensesExpenseIdEditRoute: AppExpensesExpenseIdEditRoute,
   AppGroupsGroupIdMembersRoute: AppGroupsGroupIdMembersRoute,
+  AppGroupsGroupIdRecapRoute: AppGroupsGroupIdRecapRoute,
   AppExpensesExpenseIdIndexRoute: AppExpensesExpenseIdIndexRoute,
   AppGroupsGroupIdIndexRoute: AppGroupsGroupIdIndexRoute,
 }

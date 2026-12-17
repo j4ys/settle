@@ -28,7 +28,7 @@ export const Route = createFileRoute("/_app/account")({ component: AccountPage }
 function AccountPage() {
   const me = useMe()
   return (
-    <Page title="Account" back={{ label: "Friends", link: { to: "/" } }}>
+    <Page title="Account" back={{ label: "Home", link: { to: "/" } }}>
       <div className="flex flex-col gap-3.5 pb-4 md:gap-6">
         <div className="flex flex-col items-center gap-1.5 text-center md:flex-row md:gap-4 md:text-left">
           <UserAvatar person={me} size={64} />

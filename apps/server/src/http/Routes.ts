@@ -8,6 +8,7 @@ import { Expenses } from "../expenses/Expenses.ts"
 import { Friends } from "../friends/Friends.ts"
 import { Groups } from "../groups/Groups.ts"
 import { History } from "../history/History.ts"
+import { Insights } from "../insights/Insights.ts"
 import { Invites } from "../invites/Invites.ts"
 import { Settlements } from "../settlements/Settlements.ts"
 import { AuthenticationLayer } from "./Authentication.ts"
@@ -79,12 +80,14 @@ const GroupsHandlers = HttpApiBuilder.group(
   Effect.fn(function* (handlers) {
     const groups = yield* Groups
     const history = yield* History
+    const insights = yield* Insights
     return handlers.handleAll({
       list: () => Effect.flatMap(CurrentUser, (me) => groups.list(me.id)),
       create: ({ payload }) => Effect.flatMap(CurrentUser, (me) => groups.create(me.id, payload)),
       get: ({ params }) => Effect.flatMap(CurrentUser, (me) => groups.get(me.id, params.id)),
       history: ({ params, query }) =>
         Effect.flatMap(CurrentUser, (me) => history.ofGroup(me.id, params.id, query.before)),
+      recap: ({ params }) => Effect.flatMap(CurrentUser, (me) => insights.recap(me.id, params.id)),
       addMembers: ({ params, payload }) =>
         Effect.flatMap(CurrentUser, (me) => groups.addMembers(me.id, params.id, payload.members)),
       removeMember: ({ params }) =>
@@ -122,6 +125,21 @@ const ExpensesHandlers = HttpApiBuilder.group(
         ),
       delete: ({ params }) =>
         Effect.flatMap(CurrentUser, (me) => expenses.remove(me.id, params.id)),
+      categoryPicks: () => Effect.flatMap(CurrentUser, (me) => expenses.categoryPicks(me.id)),
+    })
+  }),
+)
+
+const InsightsHandlers = HttpApiBuilder.group(
+  SettleApi,
+  "insights",
+  Effect.fn(function* (handlers) {
+    const insights = yield* Insights
+    return handlers.handleAll({
+      dashboard: ({ query }) =>
+        Effect.flatMap(CurrentUser, (me) => insights.dashboard(me.id, query.today)),
+      spending: ({ params }) =>
+        Effect.flatMap(CurrentUser, (me) => insights.itemsOf(me.id, params.month)),
     })
   }),
 )
@@ -161,6 +179,7 @@ const ApiRoutes = HttpApiBuilder.layer(SettleApi).pipe(
     GroupsHandlers,
     ExpensesHandlers,
     SettlementsHandlers,
+    InsightsHandlers,
     InvitesHandlers,
     InvitePreviewHandlers,
   ]),

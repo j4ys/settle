@@ -1,4 +1,6 @@
 import {
+  type Category,
+  CategoryPick,
   Expense,
   ExpenseChanged,
   ExpenseId,
@@ -17,7 +19,10 @@ import { Array as Arr, Context, Effect, Layer, Schema } from "effect"
 import { SqlClient, SqlSchema } from "effect/sql"
 import { Friends } from "../friends/Friends.ts"
 import { Groups } from "../groups/Groups.ts"
-import { expenseJson } from "./expenseJson.ts"
+import { expenseJson, visibleTo } from "./expenseJson.ts"
+
+/** Plenty to learn from, and still a small answer. */
+const MAX_PICKS = 500
 
 const make = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient
@@ -25,20 +30,13 @@ const make = Effect.gen(function* () {
   const groups = yield* Groups
 
   const expenseById = SqlSchema.findAll({
-    Request: Schema.Struct({ me: UserId, id: ExpenseId }),
+    Request: Schema.toType(Schema.Struct({ me: UserId, id: ExpenseId })),
     Result: Schema.Struct({ expense: Expense }),
     execute: ({ me, id }) => sql`
       SELECT ${expenseJson(sql)} AS expense
       FROM expenses
       WHERE id = ${id} AND deleted_at IS NULL
-        AND (
-          ${me} IN (user_a, user_b)
-          OR EXISTS (
-            SELECT 1 FROM group_members
-            WHERE group_members.group_id = expenses.group_id
-              AND user_id = ${me} AND left_at IS NULL
-          )
-        )`,
+        AND ${visibleTo(sql, me)}`,
   })
 
   const get = Effect.fn("Expenses.get")(function* (me: UserId, id: ExpenseId) {
@@ -112,6 +110,8 @@ const make = Effect.gen(function* () {
           currency: input.currency,
           paidBy: input.paidBy,
           spentOn: input.spentOn,
+          category: input.category,
+          categoryPicked: input.categoryPicked,
           splitMethod: input.split.method,
           createdBy: me,
         })}
@@ -170,6 +170,8 @@ const make = Effect.gen(function* () {
           currency = ${input.currency},
           paid_by = ${input.paidBy},
           spent_on = ${input.spentOn},
+          category = ${input.category},
+          category_picked = ${input.categoryPicked},
           split_method = ${input.split.method},
           version = version + 1,
           updated_at = now()
@@ -187,7 +189,20 @@ const make = Effect.gen(function* () {
     }).pipe(sql.withTransaction, Effect.catchTag("SqlError", Effect.die))
   })
 
-  return { get, create, update, remove }
+  const categoryPicks = Effect.fn("Expenses.categoryPicks")(function* (me: UserId) {
+    const rows = yield* Effect.orDie(sql<{ description: string; category: Category }>`
+      SELECT description, category FROM (
+        SELECT DISTINCT ON (lower(description)) description, category, updated_at
+        FROM expenses
+        WHERE created_by = ${me} AND category_picked AND deleted_at IS NULL
+        ORDER BY lower(description), updated_at DESC
+      ) AS picks
+      ORDER BY updated_at DESC
+      LIMIT ${MAX_PICKS}`)
+    return rows.map((row) => new CategoryPick(row))
+  })
+
+  return { get, create, update, remove, categoryPicks }
 })
 
 export class Expenses extends Context.Service<Expenses, Effect.Success<typeof make>>()(

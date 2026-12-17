@@ -13,7 +13,6 @@ const ben = new PersonDetail({
   person: new Person({
     id: UserId.make("00000000-0000-4000-8000-000000000001"),
     name: "Ben Okafor",
-    image: null,
   }),
   balances: [balance(-314667)],
   hasExpenses: true,

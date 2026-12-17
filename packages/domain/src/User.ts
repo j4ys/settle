@@ -9,7 +9,6 @@ export class Me extends Schema.Class<Me>("@settle/domain/Me")({
   id: UserId,
   name: Schema.String,
   email: Schema.String,
-  image: Schema.NullOr(Schema.String),
   friendCode: FriendCode,
 }) {}
 
@@ -17,7 +16,6 @@ export class Me extends Schema.Class<Me>("@settle/domain/Me")({
 export class Person extends Schema.Class<Person>("@settle/domain/Person")({
   id: UserId,
   name: Schema.String,
-  image: Schema.NullOr(Schema.String),
 }) {}
 
 /** How the signed-in user is connected to someone they looked up. */

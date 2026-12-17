@@ -20,6 +20,8 @@ page covers what we are building, the decisions behind it, and the build order.
 | 7 | Groups | Any member can add people from their own friends list. | 3 |
 | 8 | Exclude people | Untick members when adding a group expense. | 3 |
 | 9 | Settle up | Record a full or partial payment with one person. | 4 |
+| 10 | Home page | Balances, things to do, spending by month, category and group, a group recap and awards. | After 4 |
+| 11 | Categories | Guessed from the description. The person adding the expense can change it. | After 4 |
 
 ## Decisions
 
@@ -61,6 +63,15 @@ page covers what we are building, the decisions behind it, and the build order.
   are hidden, not erased.
 - Each expense has its own currency. Balances are kept per currency and never
   converted.
+
+**Categories**
+
+- The list is fixed: Food, Groceries, Travel, Rent, Bills, Shopping,
+  Entertainment, Health and Other.
+- The guess uses your own earlier choices first, then a list of words. It runs in
+  the app, so it costs nothing and sends nothing to anyone.
+- If too many expenses end up in Other, an AI model could guess those. We have
+  not added one.
 
 **Settling up**
 

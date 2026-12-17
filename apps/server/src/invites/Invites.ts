@@ -55,7 +55,7 @@ const make = Effect.gen(function* () {
     Request: InviteToken,
     Result: Person,
     execute: (token) => sql`
-      SELECT users.id, users.name, users.image
+      SELECT users.id, users.name
       FROM invites JOIN users ON users.id = inviter_id
       WHERE token_hash = ${hash(token)} AND ${isUsable}`,
   })

@@ -5,7 +5,7 @@ function Bar({ className }: { className?: string }) {
   return <span className={cn("block h-3 rounded-full bg-muted", className)} />
 }
 
-/** Rows with a photo, a name and a balance. */
+/** Rows with a picture, a name and a balance. */
 export function SkeletonRows({ count = 5 }: { count?: number }) {
   return (
     <Card className="animate-pulse divide-y px-4 py-1">

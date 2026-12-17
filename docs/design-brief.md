@@ -8,6 +8,11 @@ This brief is complete on its own. It covers, in order: the product, the design
 foundations, the rules for showing money, the sample data, the 17 screens, the
 dialogs, and what to deliver.
 
+> Changed since: wherever this brief or the mockups show a photo or initials, the
+> app shows a monster drawn for that person instead. The app also opens on a new
+> Home page with spending charts, the friends list has moved to its own tab, and
+> expenses have categories.
+
 ## 1. The product
 
 - Settle is a small private app for friends and family. It is not a commercial

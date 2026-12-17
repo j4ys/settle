@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto"
 import {
+  type Category,
   type Currency,
   ExpenseId,
   type ExpensePlace,
@@ -68,6 +69,8 @@ export const world = Effect.gen(function* () {
       readonly description?: string
       readonly currency?: Currency
       readonly spentOn?: string
+      readonly category?: Category
+      readonly categoryPicked?: boolean
       readonly id?: ExpenseId
     },
   ) => {
@@ -138,12 +141,16 @@ export const expenseInput = (expense: {
   readonly description?: string
   readonly currency?: Currency
   readonly spentOn?: string
+  readonly category?: Category
+  readonly categoryPicked?: boolean
 }) => ({
   description: expense.description ?? "Dinner",
   amount: expense.amount,
   currency: expense.currency ?? ("INR" as const),
   paidBy: expense.paidBy.me.id,
   spentOn: expense.spentOn ?? "2026-12-10",
+  category: expense.category ?? ("food" as const),
+  categoryPicked: expense.categoryPicked ?? false,
   split: decodeSplit({
     method: "equal",
     people: expense.between.map((person) => person.me.id),
