@@ -12,6 +12,7 @@ import { Insights } from "../insights/Insights.ts"
 import { Invites } from "../invites/Invites.ts"
 import { Settlements } from "../settlements/Settlements.ts"
 import { AuthenticationLayer } from "./Authentication.ts"
+import { Limits } from "./Limits.ts"
 
 const SystemHandlers = HttpApiBuilder.group(
   SettleApi,
@@ -44,14 +45,19 @@ const FriendsHandlers = HttpApiBuilder.group(
   "friends",
   Effect.fn(function* (handlers) {
     const friends = yield* Friends
+    const limits = yield* Limits
     return handlers.handleAll({
       overview: () => Effect.flatMap(CurrentUser, (me) => friends.overview(me.id)),
       remove: ({ params }) =>
         Effect.flatMap(CurrentUser, (me) => friends.remove(me.id, params.userId)),
       lookup: ({ params }) =>
-        Effect.flatMap(CurrentUser, (me) => friends.lookup(me.id, params.friendCode)),
+        Effect.flatMap(CurrentUser, (me) =>
+          Effect.andThen(limits.friendCode(me), friends.lookup(me.id, params.friendCode)),
+        ),
       sendRequest: ({ payload }) =>
-        Effect.flatMap(CurrentUser, (me) => friends.sendRequest(me.id, payload)),
+        Effect.flatMap(CurrentUser, (me) =>
+          Effect.andThen(limits.friendCode(me), friends.sendRequest(me.id, payload)),
+        ),
       acceptRequest: ({ params }) =>
         Effect.flatMap(CurrentUser, (me) => friends.acceptRequest(me.id, params.id)),
       deleteRequest: ({ params }) =>
@@ -149,12 +155,15 @@ const InvitesHandlers = HttpApiBuilder.group(
   "invites",
   Effect.fn(function* (handlers) {
     const invites = yield* Invites
+    const limits = yield* Limits
     return handlers.handleAll({
       list: () => Effect.flatMap(CurrentUser, (me) => invites.list(me.id)),
       create: () => Effect.flatMap(CurrentUser, (me) => invites.create(me.id)),
       revoke: ({ params }) => Effect.flatMap(CurrentUser, (me) => invites.revoke(me.id, params.id)),
       accept: ({ payload }) =>
-        Effect.flatMap(CurrentUser, (me) => invites.accept(me, payload.token)),
+        Effect.flatMap(CurrentUser, (me) =>
+          Effect.andThen(limits.invite(me), invites.accept(me, payload.token)),
+        ),
     })
   }),
 )
@@ -183,7 +192,7 @@ const ApiRoutes = HttpApiBuilder.layer(SettleApi).pipe(
     InvitesHandlers,
     InvitePreviewHandlers,
   ]),
-  Layer.provide(AuthenticationLayer),
+  Layer.provide([AuthenticationLayer, Limits.layer]),
 )
 
 const AuthRoutes = HttpRouter.use(

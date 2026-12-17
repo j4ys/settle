@@ -5,6 +5,7 @@ page covers what we are building, the decisions behind it, and the build order.
 
 - [architecture.md](architecture.md): how the code is organised and deployed
 - [data-model.md](data-model.md): tables, splitting rules and balance rules
+- [deployment.md](deployment.md): how to put it on a server
 - [design-brief.md](design-brief.md): every screen and state, for designing mockups
 
 ## Features
@@ -72,6 +73,11 @@ page covers what we are building, the decisions behind it, and the build order.
   the app, so it costs nothing and sends nothing to anyone.
 - If too many expenses end up in Other, an AI model could guess those. We have
   not added one.
+
+**Running it**
+
+- Postgres runs on the same server as the app. DigitalOcean's managed database
+  would cost about $15 a month more, and moving to it later is easy.
 
 **Settling up**
 
@@ -144,8 +150,3 @@ QR scanning on real phones, because browsers allow camera access only on HTTPS.
 Email or push notifications, receipt photos, recurring expenses, currency
 conversion, several payers on one expense, debt simplification, account
 deletion, native mobile apps, and other login methods.
-
-## Open question
-
-Before Phase 5: run Postgres on the same server, or use DigitalOcean's managed
-service? The plan assumes the same server.

@@ -63,6 +63,13 @@ export class Unauthorized extends Schema.TaggedError<Unauthorized>()(
   { httpApiStatus: 401 },
 ) {}
 
+/** The same person tried something too often. It works again within a minute. */
+export class TooManyRequests extends Schema.TaggedError<TooManyRequests>()(
+  "TooManyRequests",
+  {},
+  { httpApiStatus: 429 },
+) {}
+
 /** Requires a signed-in user. The browser sends the session cookie by itself. */
 export class Authentication extends HttpApiMiddleware.Service<
   Authentication,
@@ -92,12 +99,12 @@ export class FriendsApi extends HttpApiGroup.make("friends")
     HttpApiEndpoint.get("lookup", "/friend-codes/:friendCode", {
       params: { friendCode: FriendCode },
       success: LookupResult,
-      error: PersonNotFound,
+      error: [PersonNotFound, TooManyRequests],
     }),
     HttpApiEndpoint.post("sendRequest", "/friend-requests", {
       payload: SendRequestInput,
       success: SendRequestResult,
-      error: [PersonNotFound, CannotAddYourself, AlreadyFriends],
+      error: [PersonNotFound, CannotAddYourself, AlreadyFriends, TooManyRequests],
     }),
     HttpApiEndpoint.post("acceptRequest", "/friend-requests/:id/accept", {
       params: { id: FriendRequestId },
@@ -258,7 +265,7 @@ export class InvitesApi extends HttpApiGroup.make("invites")
     }),
     HttpApiEndpoint.post("accept", "/invites/accept", {
       payload: Schema.Struct({ token: InviteToken }),
-      error: [InviteNotFound, CannotAddYourself],
+      error: [InviteNotFound, CannotAddYourself, TooManyRequests],
     }),
   )
   .middleware(Authentication) {}

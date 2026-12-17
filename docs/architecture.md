@@ -74,7 +74,12 @@ SQL and the permission checks.
   a link can be copied only when it is created.
 - Anyone holding a valid invite link can see the inviter's name and id.
 - Friend codes are 8 characters from a 32-character alphabet, about a trillion
-  combinations. Lookup is exact, needs a login, and is rate-limited.
+  combinations. Lookup is exact and needs a login.
+- One person can try 30 friend codes and 30 invites a minute (`http/Limits.ts`).
+  Better Auth limits signing in by address, in production only. It trusts the
+  address from Caddy, which replaces any that the browser sends.
+- The browser may load scripts only from our own address (`deploy/Caddyfile`), so
+  `index.html` cannot contain any.
 - A lookup returns only the id and name, never email.
 
 ## Deployment
@@ -82,12 +87,16 @@ SQL and the permission checks.
 One DigitalOcean droplet running Docker Compose:
 
 ```
-internet -> Caddy (HTTPS) -> app (Node) -> Postgres (volume)
-                                              |
-                                  nightly pg_dump -> Spaces
+internet -> Caddy (HTTPS, web app) -> API (Node) -> Postgres (volume)
+                                                       |
+                                           nightly pg_dump -> bucket
 ```
 
-- Only Caddy is exposed to the internet.
+- [deployment.md](deployment.md) has the steps. The files are in `deploy`.
+- Only Caddy is exposed to the internet. It serves the built web app itself and
+  passes `/api` on.
+- The server builds the images from a clone of this repository.
+- Backups go to a bucket at any S3-compatible service.
 - Migrations run when the server starts, before it accepts requests.
 - The app depends only on `DATABASE_URL`, so moving to managed Postgres later is
   a dump, a restore and a config change.

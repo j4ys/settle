@@ -220,6 +220,7 @@ const messages: Record<string, string> = {
   NotSettledUp: "Settle up first.",
   PersonNotFound: "That person could not be found.",
   SettlementNotFound: "That payment is no longer there.",
+  TooManyRequests: "Too many tries. Wait a minute and try again.",
   Unauthorized: "Your session has ended. Please sign in again.",
 }
 

@@ -8,7 +8,7 @@ payments to settle up. The home page shows what is open and where your money
 goes. Signing up needs an invite, and the only login is Google.
 
 The [project plan](docs/plan.md) lists the features and the build order. Phases 0
-to 4 are done. Phase 5, deploying to DigitalOcean, is next.
+to 4 are done. For Phase 5, see [how to deploy it](docs/deployment.md).
 
 ## Run it locally
 

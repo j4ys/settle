@@ -4,13 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Settle</title>
-    <script>
-      // Follow the system theme. Runs before the page is drawn, so it never flashes.
-      const dark = matchMedia("(prefers-color-scheme: dark)")
-      const applyTheme = () => document.documentElement.classList.toggle("dark", dark.matches)
-      dark.addEventListener("change", applyTheme)
-      applyTheme()
-    </script>
+    <script src="/theme.js"></script>
   </head>
   <body>
     <div id="root"></div>
